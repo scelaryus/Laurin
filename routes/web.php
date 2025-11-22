@@ -31,16 +31,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     
-    // Test chat route
-    Route::get('/test-chat/{interview}', function(App\Models\Interview $interview) {
-        return view('test-chat', compact('interview'));
-    })->name('test-chat');
-    
-    // Debug chat route
-    Route::get('/debug-chat/{interview}', function(App\Models\Interview $interview) {
-        return view('debug-chat', compact('interview'));
-    })->name('debug-chat');
-    
     // Matchmaking routes
     Route::prefix('matchmaking')->group(function () {
         Route::get('/form', [MatchmakingController::class, 'showForm'])->name('matchmaking.form');
