@@ -1,313 +1,248 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Mock Interview Platform') }}
-        </h2>
+        <div>
+            <p class="laurin-kicker">Interview command center</p>
+            <h1 class="mt-3 font-display text-3xl font-bold text-slate-950 sm:text-4xl">
+                Welcome back, {{ Auth::user()->name }}
+            </h1>
+            <p class="mt-2 max-w-2xl text-base leading-7 text-slate-600">
+                Build better answers, join live practice rooms, and keep your progress visible.
+            </p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <!-- Welcome Hero Section -->
-            <div class="mb-8">
-                <div class="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden">
-                    <div class="absolute inset-0 bg-black bg-opacity-10"></div>
-                    <div class="relative z-10">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h1 class="text-4xl font-bold mb-3 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
-                                    Welcome back, {{ Auth::user()->name }}! 👋
-                                </h1>
-                                <p class="text-blue-100 text-xl mb-4">Ready to ace your next interview? Let's practice together!</p>
-                                <div class="flex flex-wrap gap-3">
-                                    <span class="bg-white bg-opacity-20 px-4 py-2 rounded-full text-sm font-medium">🎯 Mock Interviews</span>
-                                    <span class="bg-white bg-opacity-20 px-4 py-2 rounded-full text-sm font-medium">🤝 Public Rooms</span>
-                                    <span class="bg-white bg-opacity-20 px-4 py-2 rounded-full text-sm font-medium">📚 Question Bank</span>
-                                </div>
-                            </div>
-                            <div class="hidden lg:block">
-                                <div class="w-32 h-32 bg-white bg-opacity-20 rounded-full flex items-center justify-center backdrop-blur-sm">
-                                    <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+    @php
+        $fields = \App\Models\InterviewField::where('is_active', true)->take(9)->get();
+        $stats = [
+            [
+                'label' => 'Total interviews',
+                'value' => $totalInterviews,
+                'detail' => ($interviewsChange >= 0 ? '+' : '') . $interviewsThisWeek . ' this week',
+                'tone' => 'from-violet-600 to-indigo-600',
+                'path' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+            ],
+            [
+                'label' => 'Success rate',
+                'value' => number_format($successRate, 1) . '%',
+                'detail' => $successRateChange != 0 ? (($successRateChange >= 0 ? '+' : '') . number_format($successRateChange, 1) . '% this month') : 'No change this month',
+                'tone' => 'from-emerald-500 to-teal-600',
+                'path' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+            ],
+            [
+                'label' => 'Questions answered',
+                'value' => $totalQuestionsAnswered,
+                'detail' => $questionsToday . ' today',
+                'tone' => 'from-fuchsia-500 to-pink-600',
+                'path' => 'M13 10V3L4 14h7v7l9-11h-7z',
+            ],
+        ];
+
+        $actions = [
+            [
+                'title' => 'Create Interview',
+                'description' => 'Schedule a focused private session.',
+                'href' => route('interviews.create'),
+                'tone' => 'from-violet-600 to-indigo-600',
+                'path' => 'M12 6v12m6-6H6',
+            ],
+            [
+                'title' => 'Public Rooms',
+                'description' => 'Practice live with other candidates.',
+                'href' => route('public-rooms.index'),
+                'tone' => 'from-pink-500 to-rose-600',
+                'path' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M9 20H4v-2a3 3 0 015.356-1.857M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+            ],
+            [
+                'title' => 'Create Room',
+                'description' => 'Host a room with a shareable code.',
+                'href' => route('public-rooms.create'),
+                'tone' => 'from-sky-500 to-blue-600',
+                'path' => 'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm5 5h8m-4-4v8',
+            ],
+            [
+                'title' => 'Question Bank',
+                'description' => 'Browse prompts by field and difficulty.',
+                'href' => route('questions.index'),
+                'tone' => 'from-amber-500 to-orange-600',
+                'path' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253',
+            ],
+            [
+                'title' => 'Video Lab',
+                'description' => 'Preview camera and call-room styling.',
+                'href' => route('interviews.video-call-lab'),
+                'tone' => 'from-slate-800 to-violet-700',
+                'path' => 'M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 6h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z',
+            ],
+        ];
+    @endphp
+
+    <div class="laurin-page">
+        <section class="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+            <div class="laurin-card relative overflow-hidden rounded-[2rem] p-6 sm:p-8">
+                <div class="absolute right-8 top-8 hidden h-28 w-28 rounded-[2rem] bg-gradient-to-br from-violet-600/20 to-pink-500/20 blur-2xl sm:block"></div>
+                <div class="relative">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase text-white shadow-lg shadow-violet-500/25">Live workspace</span>
+                        <span class="laurin-chip laurin-chip--violet">{{ $fields->count() }} fields ready</span>
+                    </div>
+                    <h2 class="mt-8 max-w-3xl font-display text-4xl font-bold leading-tight text-slate-950 sm:text-6xl">
+                        Turn practice sessions into interview-ready confidence.
+                    </h2>
+                    <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
+                        Start a private interview, jump into a room, or sharpen your answer bank from one clean dashboard.
+                    </p>
+                    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                        <a href="{{ route('interviews.create') }}" class="laurin-action">Start practice</a>
+                        <a href="{{ route('results.dashboard') }}" class="laurin-ghost">View results</a>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="laurin-card rounded-[2rem] p-6">
+                <p class="text-sm font-black uppercase text-slate-500">Today focus</p>
+                <div class="mt-6 space-y-4">
+                    <div class="rounded-3xl bg-slate-950 p-5 text-white">
+                        <p class="text-sm font-semibold text-violet-200">Fast lane</p>
+                        <p class="mt-2 font-display text-3xl font-bold">{{ $questionsToday }}</p>
+                        <p class="mt-1 text-sm text-slate-300">questions answered today</p>
+                    </div>
+                    <div class="laurin-tile rounded-3xl p-5">
+                        <p class="text-sm font-bold text-slate-500">{{ $nextMove['label'] }}</p>
+                        <p class="mt-2 text-lg font-bold text-slate-950">{{ $nextMove['title'] }}</p>
+                        <p class="mt-2 text-sm font-semibold leading-6 text-slate-500">{{ $nextMove['detail'] }}</p>
+                        <a href="{{ $nextMove['href'] }}" class="laurin-ghost mt-4 w-full">{{ $nextMove['cta'] }}</a>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <section class="mt-6 grid gap-4 md:grid-cols-3">
+            @foreach($stats as $stat)
+                <div class="laurin-panel laurin-interactive group rounded-[1.75rem] p-5">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-black uppercase text-slate-500">{{ $stat['label'] }}</p>
+                            <p class="mt-3 font-display text-4xl font-bold text-slate-950">{{ $stat['value'] }}</p>
+                            <p class="mt-2 text-sm font-semibold text-slate-500">{{ $stat['detail'] }}</p>
+                        </div>
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br {{ $stat['tone'] }} text-white shadow-lg shadow-violet-500/20">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $stat['path'] }}" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </section>
+
+        <section class="mt-6 grid gap-6 lg:grid-cols-[1fr_0.72fr]">
+            <div class="laurin-card rounded-[2rem] p-6">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div>
+                        <p class="laurin-kicker">Quick actions</p>
+                        <h2 class="mt-3 font-display text-3xl font-bold text-slate-950">Choose your next rep</h2>
+                    </div>
+                    <a href="{{ route('interviews.index') }}" class="laurin-ghost">My interviews</a>
+                </div>
+
+                <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach($actions as $action)
+                        <a href="{{ $action['href'] }}" class="laurin-interactive group rounded-[1.5rem] border border-slate-200 bg-white/70 p-5">
+                            <div class="flex items-start gap-4">
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br {{ $action['tone'] }} text-white shadow-lg shadow-violet-500/20 transition duration-300 group-hover:scale-105">
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $action['path'] }}" />
                                     </svg>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Decorative elements -->
-                    <div class="absolute top-0 right-0 w-64 h-64 bg-white bg-opacity-5 rounded-full -translate-y-32 translate-x-32"></div>
-                    <div class="absolute bottom-0 left-0 w-48 h-48 bg-white bg-opacity-5 rounded-full translate-y-24 -translate-x-24"></div>
-                </div>
-            </div>
-
-            <!-- Stats Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div class="group bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600 hover:-translate-y-1">
-                    <div class="flex items-center">
-                        <div class="p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg">
-                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                            </svg>
-                        </div>
-                        <div class="ml-6">
-                            <p class="text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">Total Interviews</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-1">{{ $totalInterviews }}</p>
-                            <p class="text-xs {{ $interviewsChange >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' }} font-medium">
-                                {{ $interviewsChange >= 0 ? '+' : '' }}{{ $interviewsThisWeek }} this week
-                                @if($interviewsChange != 0)
-                                    ({{ $interviewsChange >= 0 ? '+' : '' }}{{ $interviewsChange }}%)
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="group bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-200 dark:border-gray-700 hover:border-green-300 dark:hover:border-green-600 hover:-translate-y-1">
-                    <div class="flex items-center">
-                        <div class="p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg">
-                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </div>
-                        <div class="ml-6">
-                            <p class="text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">Success Rate</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-1">{{ number_format($successRate, 1) }}%</p>
-                            <p class="text-xs {{ $successRateChange >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' }} font-medium">
-                                @if($successRateChange != 0)
-                                    {{ $successRateChange >= 0 ? '+' : '' }}{{ number_format($successRateChange, 1) }}% this month
-                                @else
-                                    No change this month
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="group bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-600 hover:-translate-y-1">
-                    <div class="flex items-center">
-                        <div class="p-4 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-lg">
-                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                            </svg>
-                        </div>
-                        <div class="ml-6">
-                            <p class="text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">Questions Answered</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-1">{{ $totalQuestionsAnswered }}</p>
-                            <p class="text-xs {{ $questionsChange >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' }} font-medium">
-                                {{ $questionsToday }} today
-                                @if($questionsChange != 0)
-                                    ({{ $questionsChange >= 0 ? '+' : '' }}{{ $questionsChange }}%)
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Content Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Quick Actions -->
-                <div class="lg:col-span-2">
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                        <div class="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
-                            <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
-                                <svg class="w-6 h-6 text-blue-600 dark:text-blue-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                                </svg>
-                                Quick Actions
-                            </h3>
-                        </div>
-                        <div class="p-6">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <a href="{{ route('interviews.create') }}" class="group bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                                    <div class="flex items-center">
-                                        <div class="p-3 bg-white bg-opacity-20 rounded-lg">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-4">
-                                            <h4 class="font-bold text-lg">Create Interview</h4>
-                                            <p class="text-blue-100 text-sm">Start a private interview session</p>
-                                        </div>
-                                    </div>
-                                </a>
-
-                                <a href="{{ route('public-rooms.index') }}" class="group bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                                    <div class="flex items-center">
-                                        <div class="p-3 bg-white bg-opacity-20 rounded-lg">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-4">
-                                            <h4 class="font-bold text-lg">Join Public Rooms</h4>
-                                            <p class="text-orange-100 text-sm">Practice with others in real-time</p>
-                                        </div>
-                                    </div>
-                                </a>
-
-                                <a href="{{ route('public-rooms.create') }}" class="group bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                                    <div class="flex items-center">
-                                        <div class="p-3 bg-white bg-opacity-20 rounded-lg">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-4">
-                                            <h4 class="font-bold text-lg">Create Room</h4>
-                                            <p class="text-indigo-100 text-sm">Start your own practice session</p>
-                                        </div>
-                                    </div>
-                                </a>
-
-                                <a href="{{ route('questions.index') }}" class="group bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                                    <div class="flex items-center">
-                                        <div class="p-3 bg-white bg-opacity-20 rounded-lg">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-4">
-                                            <h4 class="font-bold text-lg">Browse Questions</h4>
-                                            <p class="text-green-100 text-sm">Explore our question bank</p>
-                                        </div>
-                                    </div>
-                                </a>
-
-                                <a href="{{ route('interviews.index') }}" class="group bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                                    <div class="flex items-center">
-                                        <div class="p-3 bg-white bg-opacity-20 rounded-lg">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-4">
-                                            <h4 class="font-bold text-lg">My Interviews</h4>
-                                            <p class="text-purple-100 text-sm">View your interview history</p>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Interview Fields -->
-                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <div class="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
-                        <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
-                            <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-                            </svg>
-                            Available Fields
-                        </h3>
-                    </div>
-                    <div class="p-6">
-                        <div class="space-y-3">
-                            @php
-                                $fields = \App\Models\InterviewField::where('is_active', true)->get();
-                            @endphp
-                            @foreach($fields as $field)
-                                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-200">
-                                    <div class="flex items-center">
-                                        <div class="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
-                                        <span class="font-medium text-gray-900 dark:text-gray-100">{{ $field->name }}</span>
-                                    </div>
-                                    <span class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-3 py-1 rounded-full font-semibold">
-                                        {{ ucfirst($field->difficulty_level) }}
-                                    </span>
+                                <div>
+                                    <h3 class="font-display text-xl font-bold text-slate-950">{{ $action['title'] }}</h3>
+                                    <p class="mt-1 text-sm leading-6 text-slate-500">{{ $action['description'] }}</p>
                                 </div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="laurin-card rounded-[2rem] p-6">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="laurin-kicker">Fields</p>
+                        <h2 class="mt-3 font-display text-3xl font-bold text-slate-950">Practice tracks</h2>
+                    </div>
+                    <span class="laurin-chip laurin-chip--dark">{{ \App\Models\InterviewField::where('is_active', true)->count() }} total</span>
+                </div>
+                <div class="mt-6 grid gap-3">
+                    @foreach($fields as $field)
+                        <div class="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/70 p-3">
+                            <div class="flex items-center gap-3">
+                                <span class="h-3 w-3 rounded-full" style="background-color: {{ $field->color ?? '#7C3AED' }}"></span>
+                                <span class="font-bold text-slate-800">{{ $field->name }}</span>
+                            </div>
+                            <span class="laurin-chip laurin-chip--violet">{{ $field->difficulty_level }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-6">
+            <div class="laurin-card rounded-[2rem] p-6">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div>
+                        <p class="laurin-kicker">Recent activity</p>
+                        <h2 class="mt-3 font-display text-3xl font-bold text-slate-950">Your latest work</h2>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    @if($recentActivity->count() > 0)
+                        <div class="grid gap-3">
+                            @foreach($recentActivity as $activity)
+                                <a href="{{ $activity['url'] }}" class="laurin-interactive group flex flex-col gap-4 laurin-tile rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="flex items-center gap-4">
+                                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
+                                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $activity['type'] === 'interview' ? 'M8 10h8M8 14h5M5 5h14v14H5z' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' }}" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-slate-950">{{ $activity['title'] }}</h3>
+                                            <p class="mt-1 text-sm font-semibold text-slate-500">
+                                                @if($activity['type'] === 'interview')
+                                                    {{ $activity['role'] }}
+                                                    @if(isset($activity['other_user']))
+                                                        with {{ $activity['other_user']->name }}
+                                                    @endif
+                                                @else
+                                                    Score: {{ number_format($activity['score'], 1) }}%
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-3 sm:justify-end">
+                                        <span class="laurin-chip laurin-chip--slate">
+                                            {{ ucfirst($activity['status']) }}
+                                        </span>
+                                        <span class="text-sm font-bold text-slate-400">{{ $activity['date']->diffForHumans() }}</span>
+                                    </div>
+                                </a>
                             @endforeach
                         </div>
-                    </div>
+                    @else
+                        <div class="laurin-empty rounded-[1.75rem] p-10">
+                            <div class="laurin-empty-icon mx-auto">
+                                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
+                                </svg>
+                            </div>
+                            <h3 class="mt-5 font-display text-2xl font-bold text-slate-950">No recent interviews yet</h3>
+                            <p class="mx-auto mt-2 max-w-md text-slate-600">Create your first session or join a public room to start building momentum.</p>
+                            <a href="{{ route('interviews.create') }}" class="laurin-action mt-6">Create first interview</a>
+                        </div>
+                    @endif
                 </div>
             </div>
-
-            <!-- Recent Activity -->
-            <div class="mt-8">
-                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <div class="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
-                        <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
-                            <svg class="w-6 h-6 text-green-600 dark:text-green-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            Recent Activity
-                        </h3>
-                    </div>
-                    <div class="p-6">
-                        @if($recentActivity->count() > 0)
-                            <div class="space-y-4">
-                                @foreach($recentActivity as $activity)
-                                    <a href="{{ $activity['url'] }}" class="block p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-200">
-                                        <div class="flex items-center justify-between">
-                                            <div class="flex items-center space-x-4">
-                                                <div class="flex-shrink-0">
-                                                    @if($activity['type'] === 'interview')
-                                                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                                                            <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                                            </svg>
-                                                        </div>
-                                                    @else
-                                                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                                                            <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                            </svg>
-                                                        </div>
-                                                    @endif
-                                                </div>
-                                                <div>
-                                                    <h4 class="font-semibold text-gray-900 dark:text-gray-100">{{ $activity['title'] }}</h4>
-                                                    <div class="flex items-center space-x-2 mt-1">
-                                                        @if($activity['type'] === 'interview')
-                                                            <span class="text-xs text-gray-600 dark:text-gray-400">{{ $activity['role'] }}</span>
-                                                            @if(isset($activity['other_user']))
-                                                                <span class="text-xs text-gray-400">•</span>
-                                                                <span class="text-xs text-gray-600 dark:text-gray-400">with {{ $activity['other_user']->name }}</span>
-                                                            @endif
-                                                            <span class="text-xs text-gray-400">•</span>
-                                                            <span class="text-xs px-2 py-1 rounded-full {{ $activity['status'] === 'completed' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : ($activity['status'] === 'active' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' : 'bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-200') }}">
-                                                                {{ ucfirst($activity['status']) }}
-                                                            </span>
-                                                        @else
-                                                            <span class="text-xs font-semibold {{ $activity['score'] >= 80 ? 'text-green-600 dark:text-green-400' : ($activity['score'] >= 60 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400') }}">
-                                                                Score: {{ number_format($activity['score'], 1) }}%
-                                                            </span>
-                                                            <span class="text-xs text-gray-400">•</span>
-                                                            <span class="text-xs px-2 py-1 rounded-full {{ $activity['status'] === 'completed' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : 'bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-200' }}">
-                                                                {{ ucfirst($activity['status']) }}
-                                                            </span>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="text-right">
-                                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $activity['date']->diffForHumans() }}</p>
-                                            </div>
-                                        </div>
-                                    </a>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="text-center py-12">
-                                <div class="w-24 h-24 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                    </svg>
-                                </div>
-                                <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No recent interviews yet</h4>
-                                <p class="text-gray-600 dark:text-gray-400 mb-6">Start by creating your first interview or joining a public room!</p>
-                                <a href="{{ route('interviews.create') }}" class="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors duration-200">
-                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                                    </svg>
-                                    Get Started
-                                </a>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-        </div>
+        </section>
     </div>
 </x-app-layout>

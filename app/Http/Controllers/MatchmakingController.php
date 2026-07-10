@@ -24,9 +24,20 @@ class MatchmakingController extends Controller
             ->with('interviewField')
             ->first();
 
-        $interviewFields = InterviewField::where('is_active', true)->get();
+        $interviewFields = InterviewField::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
 
-        return view('matchmaking.form', compact('existingQueue', 'interviewFields'));
+        $queueStats = [
+            'active_fields' => $interviewFields->count(),
+            'waiting_partners' => MatchmakingQueue::where('status', 'waiting')->count(),
+            'recent_matches' => Interview::whereIn('status', ['active', 'completed'])
+                ->where('created_at', '>=', now()->subDays(7))
+                ->count(),
+        ];
+
+        return view('matchmaking.form', compact('existingQueue', 'interviewFields', 'queueStats'));
     }
 
     /**

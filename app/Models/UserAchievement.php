@@ -39,14 +39,14 @@ class UserAchievement extends Model
     public function getBadgeColorClassAttribute(): string
     {
         return match($this->badge_color) {
-            'gold' => 'bg-yellow-500 text-white',
-            'silver' => 'bg-gray-400 text-white',
+            'gold' => 'bg-amber-500 text-white',
+            'silver' => 'bg-slate-400 text-white',
             'bronze' => 'bg-orange-600 text-white',
-            'blue' => 'bg-blue-500 text-white',
-            'green' => 'bg-green-500 text-white',
+            'blue' => 'bg-sky-500 text-white',
+            'green' => 'bg-emerald-500 text-white',
             'red' => 'bg-red-500 text-white',
-            'purple' => 'bg-purple-500 text-white',
-            default => 'bg-gray-500 text-white'
+            'purple' => 'bg-violet-500 text-white',
+            default => 'bg-slate-500 text-white'
         };
     }
 

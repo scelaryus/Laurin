@@ -1,146 +1,184 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <title>Video Call Simulation</title>
+    <title>Video Call Lab - {{ config('app.name', 'Laurin') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#4c1d95">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-100">
-    <div class="container mx-auto p-8">
-        <h1 class="text-3xl font-bold mb-8 text-center">Video Call Simulation</h1>
-        
-        <!-- Video Container -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <!-- Local Video -->
-            <div class="relative">
-                <div class="bg-gray-900 rounded-lg overflow-hidden aspect-video">
-                    <video id="localVideo" autoplay muted class="w-full h-full object-cover"></video>
-                    <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded">
-                        You (Local)
+<body class="min-h-screen font-sans text-slate-900 antialiased">
+    <main class="laurin-shell">
+        <div class="laurin-page">
+            <header class="mb-6 laurin-card rounded-[2rem] p-5 sm:p-6">
+                <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <p class="laurin-kicker">Video lab</p>
+                        <h1 class="mt-3 font-display text-4xl font-bold text-slate-950 sm:text-5xl">Camera preview</h1>
+                        <p class="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-500">
+                            Test local media access and preview the same live-room frame styling used in real interviews.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="{{ route('dashboard') }}" class="laurin-ghost !min-h-11">Dashboard</a>
+                        <div id="status" role="status" aria-live="polite" class="laurin-chip laurin-chip--slate min-h-11 w-fit px-4">
+                            Ready
+                        </div>
                     </div>
                 </div>
-            </div>
-            
-            <!-- Remote Video -->
-            <div class="relative">
-                <div class="bg-gray-900 rounded-lg overflow-hidden aspect-video">
-                    <div id="remoteVideo" class="w-full h-full flex items-center justify-center text-white text-2xl">
-                        Remote User
+            </header>
+
+            <section class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div class="laurin-live-stage p-5 sm:p-6">
+                    <div class="laurin-live-surface">
+                        <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-xs font-black uppercase tracking-[0.24em] text-violet-200">Preview stage</p>
+                                <h2 class="mt-2 font-display text-3xl font-bold text-white">Local and remote frames</h2>
+                            </div>
+                            <span class="laurin-chip laurin-chip--glass w-fit">
+                                Simulation
+                            </span>
+                        </div>
+
+                        <div class="grid gap-6 lg:grid-cols-2">
+                            <div class="laurin-video-frame">
+                                <video id="localVideo" autoplay muted class="h-full w-full object-cover"></video>
+                                <div class="laurin-video-label">
+                                    <p class="text-sm font-black">You</p>
+                                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-200">Local camera</p>
+                                </div>
+                            </div>
+
+                            <div class="laurin-video-frame">
+                                <div id="remoteVideo" class="flex h-full w-full items-center justify-center p-6 text-center font-display text-2xl font-bold text-white/90">
+                                    Remote preview
+                                </div>
+                                <div class="laurin-video-label">
+                                    <p class="text-sm font-black">Remote</p>
+                                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">Simulated participant</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="laurin-glass-tile mt-6 p-4">
+                            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                <button id="startLocal" type="button" class="laurin-action">
+                                    Start local camera
+                                </button>
+                                <button id="stopLocal" type="button" disabled class="laurin-danger">
+                                    Stop local camera
+                                </button>
+                                <button id="simulateRemote" type="button" class="laurin-action">
+                                    Simulate remote user
+                                </button>
+                                <button id="resetRemote" type="button" class="laurin-ghost">
+                                    Reset remote
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded">
-                        Remote User
+                </div>
+
+                <aside class="space-y-6">
+                    <div class="laurin-card rounded-[2rem] p-6">
+                        <p class="laurin-kicker">Readiness</p>
+                        <h2 class="mt-3 font-display text-2xl font-bold text-slate-950">Room checks</h2>
+                        <div class="mt-5 grid gap-3">
+                            @foreach([
+                                ['label' => 'Camera', 'value' => 'Permission prompt ready'],
+                                ['label' => 'Audio', 'value' => 'Microphone requested with video'],
+                                ['label' => 'Fallback', 'value' => 'Remote frame simulation included'],
+                            ] as $check)
+                                <div class="laurin-tile rounded-3xl p-4">
+                                    <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{{ $check['label'] }}</p>
+                                    <p class="mt-2 text-sm font-bold leading-6 text-slate-700">{{ $check['value'] }}</p>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Controls -->
-        <div class="flex justify-center space-x-4 mb-6">
-            <button id="startLocal" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-full">
-                Start Local Camera
-            </button>
-            <button id="stopLocal" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full">
-                Stop Local Camera
-            </button>
-            <button id="simulateRemote" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-full">
-                Simulate Remote User
-            </button>
-            <button id="resetRemote" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-full">
-                Reset Remote
-            </button>
+                    <div class="laurin-panel rounded-[2rem] p-6">
+                        <p class="text-xs font-black uppercase tracking-[0.22em] text-violet-600">Usage</p>
+                        <p class="mt-3 text-sm font-semibold leading-6 text-slate-600">
+                            Use this lab before a live interview to confirm browser permissions, camera framing, and fallback visuals without joining a real room.
+                        </p>
+                    </div>
+                </aside>
+            </section>
         </div>
-
-        <!-- Status -->
-        <div class="bg-white p-6 rounded-lg shadow">
-            <h2 class="text-xl font-semibold mb-4">Simulation Status</h2>
-            <div id="status" class="text-gray-600">
-                Ready to test video call simulation
-            </div>
-        </div>
-
-        <!-- Testing Instructions -->
-        <div class="mt-8 bg-blue-50 p-6 rounded-lg">
-            <h2 class="text-xl font-semibold mb-4">Testing Instructions</h2>
-            <div class="space-y-4 text-sm">
-                <div>
-                    <p class="font-semibold text-blue-800">Method 1: Mobile + PC (Recommended)</p>
-                    <ul class="list-disc list-inside ml-4 space-y-1 text-blue-700">
-                        <li>Open this page on your PC (one user)</li>
-                        <li>Open this page on your mobile phone (another user)</li>
-                        <li>Each device can access its own camera</li>
-                        <li>Test the full video call experience</li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <p class="font-semibold text-green-800">Method 2: Camera Simulation</p>
-                    <ul class="list-disc list-inside ml-4 space-y-1 text-green-700">
-                        <li>Click "Start Local Camera" to test your camera</li>
-                        <li>Click "Simulate Remote User" to see remote video</li>
-                        <li>Test the interface and controls</li>
-                        <li>Verify the video call UI works properly</li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <p class="font-semibold text-purple-800">Method 3: Screen Recording</p>
-                    <ul class="list-disc list-inside ml-4 space-y-1 text-purple-700">
-                        <li>Record your screen while testing</li>
-                        <li>Show the video call interface in action</li>
-                        <li>Demonstrate the functionality to others</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+    </main>
 
     <script>
         let localStream = null;
+        const status = document.getElementById('status');
+        const startLocalButton = document.getElementById('startLocal');
+        const stopLocalButton = document.getElementById('stopLocal');
 
-        document.getElementById('startLocal').addEventListener('click', async () => {
+        const setStatus = (message, tone = 'neutral') => {
+            const tones = {
+                neutral: 'laurin-chip laurin-chip--slate min-h-11 w-fit px-4',
+                success: 'laurin-chip laurin-chip--emerald min-h-11 w-fit px-4',
+                danger: 'laurin-chip laurin-chip--red min-h-11 w-fit px-4',
+                accent: 'laurin-chip laurin-chip--violet min-h-11 w-fit px-4',
+            };
+
+            status.className = tones[tone] || tones.neutral;
+            status.textContent = message;
+        };
+
+        const setLocalCameraState = (isActive) => {
+            startLocalButton.disabled = isActive;
+            stopLocalButton.disabled = !isActive;
+            startLocalButton.setAttribute('aria-disabled', String(isActive));
+            stopLocalButton.setAttribute('aria-disabled', String(!isActive));
+        };
+
+        startLocalButton.addEventListener('click', async () => {
+            startLocalButton.disabled = true;
+            setStatus('Requesting camera access...', 'accent');
+
             try {
                 localStream = await navigator.mediaDevices.getUserMedia({
-                    video: { 
+                    video: {
                         width: { ideal: 1280 },
                         height: { ideal: 720 },
                         facingMode: 'user'
                     },
                     audio: true
                 });
-                
+
                 document.getElementById('localVideo').srcObject = localStream;
-                document.getElementById('status').innerHTML = 
-                    '<span class="text-green-600">✓ Local camera started successfully!</span>';
-                    
+                setStatus('Local camera active', 'success');
+                setLocalCameraState(true);
             } catch (error) {
-                document.getElementById('status').innerHTML = 
-                    '<span class="text-red-600">✗ Error: ' + error.message + '</span>';
+                setStatus('Camera error: ' + error.message, 'danger');
+                setLocalCameraState(false);
             }
         });
 
-        document.getElementById('stopLocal').addEventListener('click', () => {
+        stopLocalButton.addEventListener('click', () => {
             if (localStream) {
                 localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
                 document.getElementById('localVideo').srcObject = null;
-                document.getElementById('status').innerHTML = 
-                    '<span class="text-gray-600">Local camera stopped</span>';
+                setStatus('Local camera stopped');
+                setLocalCameraState(false);
             }
         });
 
         document.getElementById('simulateRemote').addEventListener('click', () => {
             const remoteVideo = document.getElementById('remoteVideo');
-            remoteVideo.style.background = 'linear-gradient(45deg, #667eea 0%, #764ba2 100%)';
-            remoteVideo.innerHTML = '<div class="flex items-center justify-center h-full text-white text-2xl">Remote User Connected</div>';
-            document.getElementById('status').innerHTML = 
-                '<span class="text-blue-600">✓ Remote user simulation started</span>';
+            remoteVideo.style.background = 'linear-gradient(135deg, #0f172a 0%, #7c3aed 52%, #14b8a6 100%)';
+            remoteVideo.innerHTML = '<div class="flex h-full items-center justify-center text-2xl font-bold text-white">Remote user connected</div>';
+            setStatus('Remote preview active', 'accent');
         });
 
         document.getElementById('resetRemote').addEventListener('click', () => {
             const remoteVideo = document.getElementById('remoteVideo');
             remoteVideo.style.background = '';
-            remoteVideo.innerHTML = 'Remote User';
-            document.getElementById('status').innerHTML = 
-                '<span class="text-gray-600">Remote user simulation reset</span>';
+            remoteVideo.innerHTML = 'Remote preview';
+            setStatus('Remote preview reset');
         });
     </script>
 </body>

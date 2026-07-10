@@ -11,177 +11,185 @@
         $otherRoleLabel = $otherParticipant?->role ? ucfirst($otherParticipant->role) : __('Awaiting participant');
     @endphp
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Public Interview: ') . $room->name }}
-        </h2>
+        <div>
+            <p class="laurin-kicker">Public live room</p>
+            <h1 class="mt-3 font-display text-3xl font-bold text-slate-950 sm:text-4xl">
+                {{ __('Public Interview: ') . $room->name }}
+            </h1>
+        </div>
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <!-- Video Call Interface -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6">
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-                        <div class="flex items-center gap-3">
-                            <div class="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800 rounded-full px-4 py-2">
+    <div class="laurin-page">
+        <div id="callToastRail" class="laurin-toast-rail" aria-live="polite" aria-atomic="true"></div>
+        <div id="roleSwitchDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+            <div class="w-full max-w-md rounded-[2rem] border border-white/70 bg-white p-6 shadow-2xl shadow-slate-950/25">
+                <p class="laurin-kicker">Next round</p>
+                <h2 class="mt-2 font-display text-2xl font-bold text-slate-950">Switch roles?</h2>
+                <p id="roleSwitchMessage" class="mt-3 text-sm font-semibold leading-6 text-slate-600"></p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" id="cancelRoleSwitch" class="laurin-ghost">Cancel</button>
+                    <button type="button" id="confirmRoleSwitch" class="laurin-action">Switch roles</button>
+                </div>
+            </div>
+        </div>
+        <div class="mx-auto max-w-7xl">
+            <div class="laurin-live-stage p-5 sm:p-6">
+                <div class="laurin-live-surface">
+                    <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="laurin-chip laurin-chip--glass">
                                 <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
-                                <span class="text-sm font-semibold text-indigo-700 dark:text-indigo-200">{{ Auth::user()->name }}</span>
-                                <span class="text-xs uppercase tracking-wide text-indigo-500 dark:text-indigo-300">{{ $yourRoleLabel }}</span>
+                                <span class="text-sm font-semibold">{{ Auth::user()->name }}</span>
+                                <span class="text-xs uppercase tracking-wide text-indigo-200">{{ $yourRoleLabel }}</span>
                             </div>
-                            <i class="fas fa-users text-gray-400"></i>
-                            <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 rounded-full px-4 py-2">
+                            <svg class="h-5 w-5 text-white/45" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11a4 4 0 10-8 0m8 0a4 4 0 11-8 0m8 0c2.21 0 4 1.79 4 4v2H4v-2c0-2.21 1.79-4 4-4" />
+                            </svg>
+                            <div class="laurin-chip laurin-chip--glass">
                                 <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-                                <span class="text-sm font-semibold text-emerald-700 dark:text-emerald-200">{{ $otherParticipant?->user?->name ?? __('Waiting for participant') }}</span>
-                                <span class="text-xs uppercase tracking-wide text-emerald-500 dark:text-emerald-300">{{ $otherRoleLabel }}</span>
+                                <span class="text-sm font-semibold">{{ $otherParticipant?->user?->name ?? __('Awaiting participant') }}</span>
+                                <span class="text-xs uppercase tracking-wide text-emerald-200">{{ $otherRoleLabel }}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                <i class="fas fa-hashtag mr-2"></i>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="laurin-chip laurin-chip--glass">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3L7 21M17 3l-2 18M4 8h16M3 16h16" />
+                                </svg>
                                 {{ __('Room code: :code', ['code' => $room->room_code]) }}
                             </span>
                             <span @class([
-                                'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium',
-                                'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200' => $room->status === 'active',
-                                'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-200' => $room->status !== 'active',
+                                'laurin-chip',
+                                'border-emerald-300/25 bg-emerald-300/15 text-emerald-100' => $room->status === 'active',
+                                'border-amber-300/25 bg-amber-300/15 text-amber-100' => $room->status !== 'active',
                             ])>
-                                <i class="fas fa-signal mr-2"></i>
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 18h2m4 0h2m4 0h4M5 14a11 11 0 0114 0M8 10a6 6 0 018 0" />
+                                </svg>
                                 {{ __('Status: :status', ['status' => ucfirst($room->status)]) }}
                             </span>
                         </div>
                     </div>
-                    <!-- Video Container -->
+
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                        <!-- Local Video -->
-                        <div class="relative">
-                            <div class="bg-gray-900 rounded-lg overflow-hidden aspect-video">
+                        <div class="laurin-video-frame">
                                 <video id="localVideo" autoplay muted class="w-full h-full object-cover"></video>
-                                <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
+                                <div class="laurin-video-label">
                                     <div class="text-sm font-semibold">{{ __('You') }}</div>
                                     <div class="text-xs uppercase tracking-wide text-indigo-200">{{ $yourRoleLabel }}</div>
                                 </div>
-                            </div>
                         </div>
                         
-                        <!-- Remote Video -->
-                        <div class="relative">
-                            <div class="bg-gray-900 rounded-lg overflow-hidden aspect-video">
+                        <div class="laurin-video-frame">
                                 <video id="remoteVideo" autoplay class="w-full h-full object-cover"></video>
-                                <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
-                                    <div class="text-sm font-semibold">{{ $otherParticipant?->user?->name ?? __('Waiting...') }}</div>
+                                <div class="laurin-video-label">
+                                    <div class="text-sm font-semibold">{{ $otherParticipant?->user?->name ?? __('Awaiting participant') }}</div>
                                     <div class="text-xs uppercase tracking-wide text-emerald-200">{{ $otherRoleLabel }}</div>
                                 </div>
-                            </div>
                         </div>
                     </div>
 
-                    <!-- Call Controls -->
-                    <div class="flex justify-center space-x-4 mb-6">
-                        <button id="muteBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-full">
+                    <div class="mb-6 flex justify-center gap-4">
+                        <button id="muteBtn" class="laurin-call-button bg-white/10" type="button" aria-label="Toggle microphone" title="Toggle microphone">
                             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L5.5 14H3a1 1 0 01-1-1V7a1 1 0 011-1h2.5l2.883-2.793a1 1 0 011.617.793zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clip-rule="evenodd"></path>
                             </svg>
                         </button>
                         
-                        <button id="videoBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-full">
+                        <button id="videoBtn" class="laurin-call-button bg-white/10" type="button" aria-label="Toggle camera" title="Toggle camera">
                             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"></path>
                             </svg>
                         </button>
                         
-                        <button id="questionsToggleBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-full">
+                        <button id="questionsToggleBtn" class="laurin-call-button bg-violet-600" type="button" aria-label="Show interview questions" title="Show interview questions" aria-expanded="false" aria-controls="questionDisplay">
                             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
                             </svg>
                         </button>
                         
-                        <button id="endCallBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full">
+                        <button id="endCallBtn" class="laurin-call-button bg-red-600" type="button" aria-label="End call" title="End call">
                             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
                             </svg>
                         </button>
                     </div>
 
-                    <!-- Chat Section -->
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
-                        <h3 class="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Interview Chat</h3>
+                    <div class="laurin-glass-tile mb-6 p-4">
+                        <h3 class="mb-4 font-display text-xl font-bold">Interview Chat</h3>
                         
-                        <!-- Chat Messages -->
-                        <div id="chatMessages" class="bg-white dark:bg-gray-800 rounded-lg p-4 h-64 overflow-y-auto mb-4">
-                            <div class="text-center text-gray-500 dark:text-gray-400">
+                        <div id="chatMessages" class="mb-4 h-64 overflow-y-auto rounded-3xl border border-white/12 bg-slate-950/32 p-4" role="log" aria-live="polite" aria-relevant="additions text">
+                            <div class="text-center text-sm font-semibold text-white/60">
                                 Chat messages will appear here...
                             </div>
                         </div>
                         
-                        <!-- Chat Input -->
-                        <div class="flex space-x-2">
+                        <div class="flex flex-col gap-2 sm:flex-row">
+                            <label for="chatInput" class="sr-only">Message</label>
                             <input type="text" id="chatInput" placeholder="Type your message..." 
-                                   class="flex-1 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-sm">
-                            <button id="sendMessage" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
+                                   class="laurin-field flex-1 text-slate-900" autocomplete="off">
+                            <button id="sendMessage" class="laurin-action" type="button">
                                 Send
                             </button>
                         </div>
                     </div>
 
-                    <!-- Question Display Section (Hidden by default) -->
-                    <div id="questionDisplay" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6" style="display: none;">
-                        <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                    <div id="questionDisplay" class="laurin-glass-tile mb-6 p-4" style="display: none;">
+                        <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <h3 class="font-display text-xl font-bold">
                                 Interview Questions - {{ $room->interviewField->name }}
-                                <span class="text-sm text-blue-600">(Public Room)</span>
+                                <span class="laurin-chip laurin-chip--blue normal-case">{{ __('Public Room') }}</span>
                             </h3>
-                            <div class="flex items-center space-x-4">
-                                <span id="roundInfo" class="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span id="roundInfo" class="text-sm font-black text-purple-200">
                                     Round {{ $room->current_round }}/{{ $room->total_rounds }}
                                 </span>
-                                <span id="questionTimer" class="text-sm text-gray-600 dark:text-gray-400">Time: 0s</span>
-                                <span id="questionCounter" class="text-sm text-gray-600 dark:text-gray-400">Question 1 of 5</span>
-                                <span id="scoreDisplay" class="text-sm font-semibold text-blue-600 dark:text-blue-400">Score: 0/0 (0%)</span>
+                                <span id="questionTimer" class="text-sm font-bold text-white/75">Time: 0s</span>
+                                <span id="questionCounter" class="text-sm font-bold text-white/75">Question 1 of 5</span>
+                                <span id="scoreDisplay" class="text-sm font-black text-blue-200">Score: 0/0 (0%)</span>
                             </div>
                         </div>
                         
                         <!-- Current Question -->
-                        <div id="currentQuestion" class="bg-white dark:bg-gray-800 rounded-lg p-4 mb-4">
-                            <div class="text-center text-gray-500 dark:text-gray-400">
+                        <div id="currentQuestion" class="laurin-tile mb-4 rounded-3xl p-4 text-slate-900">
+                            <div class="text-center text-sm font-semibold text-slate-500">
                                 Click "Start Questions" to begin
                             </div>
                         </div>
                         
                         <!-- Question Controls -->
-                        <div class="flex justify-center space-x-4">
-                            <button id="startQuestionsBtn" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg">
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button id="startQuestionsBtn" type="button" class="laurin-action">
                                 Start Questions
                             </button>
-                            <button id="nextQuestionBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg" style="display: none;">
+                            <button id="nextQuestionBtn" type="button" class="laurin-action" style="display: none;">
                                 Next Question
                             </button>
-                            <button id="endQuestionsBtn" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg" style="display: none;">
+                            <button id="endQuestionsBtn" type="button" class="laurin-danger" style="display: none;">
                                 End Questions
                             </button>
-                            <button id="switchRolesBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg" style="display: none;">
+                            <button id="switchRolesBtn" type="button" class="laurin-ghost" style="display: none;">
                                 Switch Roles
                             </button>
                         </div>
                         
                         <!-- Question Progress -->
                         <div class="mt-4">
-                            <div class="bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                                <div id="questionProgress" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div class="h-2 overflow-hidden rounded-full bg-white/15">
+                                <div id="questionProgress" class="h-full rounded-full bg-gradient-to-r from-cyan-300 via-violet-300 to-fuchsia-300 transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Connection Status -->
                     <div class="text-center">
-                        <div id="connectionStatus" class="inline-flex items-center px-4 py-2 rounded-full text-sm">
+                        <div id="connectionStatus" class="laurin-chip laurin-chip--glass">
                             <div class="w-2 h-2 bg-yellow-500 rounded-full mr-2 animate-pulse"></div>
                             Requesting camera and microphone access...
                         </div>
                     </div>
 
-                    <!-- Camera Permission Notice -->
-                    <div id="permissionNotice" class="mt-4 p-4 bg-blue-50 dark:bg-blue-900 rounded-lg text-center" style="display: none;">
-                        <p class="text-blue-800 dark:text-blue-200 text-sm">
+                    <div id="permissionNotice" class="laurin-glass-tile mt-4 p-4 text-center" style="display: none;">
+                        <p class="text-sm font-semibold text-blue-100">
                             <strong>Please allow camera and microphone access</strong><br>
                             Your browser will ask for permission to use your camera and microphone for the video call.
                         </p>
@@ -193,45 +201,41 @@
             <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Current Question -->
                 <div class="lg:col-span-2">
-                    <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                        <div class="p-6">
-                            <h3 class="text-lg font-semibold mb-4">Current Question</h3>
-                            <div id="questionCard" class="bg-blue-50 dark:bg-blue-900 p-4 rounded-lg">
-                                <p class="text-gray-700 dark:text-gray-300">Waiting for interview to start...</p>
+                    <div class="laurin-panel rounded-[2rem] p-6">
+                            <h3 class="mb-4 font-display text-2xl font-bold text-slate-950">Current Question</h3>
+                            <div id="questionCard" class="laurin-empty rounded-3xl p-6">
+                                <p class="font-semibold text-slate-700">Waiting for interview to start...</p>
                             </div>
-                        </div>
                     </div>
                 </div>
 
                 <!-- Room Info -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="p-6">
-                        <h3 class="text-lg font-semibold mb-4">Room Details</h3>
+                <div class="laurin-panel rounded-[2rem] p-6">
+                        <h3 class="mb-4 font-display text-2xl font-bold text-slate-950">Room Details</h3>
                         <div class="space-y-3">
                             <div>
-                                <span class="text-sm text-gray-500">Room:</span>
-                                <p class="font-medium">{{ $room->name }}</p>
+                                <span class="text-sm font-black uppercase tracking-[0.18em] text-slate-400">Room:</span>
+                                <p class="font-bold text-slate-950">{{ $room->name }}</p>
                             </div>
                             <div>
-                                <span class="text-sm text-gray-500">Field:</span>
-                                <p class="font-medium">{{ $room->interviewField->name }}</p>
+                                <span class="text-sm font-black uppercase tracking-[0.18em] text-slate-400">Field:</span>
+                                <p class="font-bold text-slate-950">{{ $room->interviewField->name }}</p>
                             </div>
                             <div>
-                                <span class="text-sm text-gray-500">Code:</span>
-                                <p class="font-medium">{{ $room->room_code }}</p>
+                                <span class="text-sm font-black uppercase tracking-[0.18em] text-slate-400">Code:</span>
+                                <p class="font-bold text-slate-950">{{ $room->room_code }}</p>
                             </div>
                             <div>
-                                <span class="text-sm text-gray-500">Participants:</span>
-                                <p class="font-medium">{{ $room->current_participants }}/{{ $room->max_participants }}</p>
+                                <span class="text-sm font-black uppercase tracking-[0.18em] text-slate-400">Participants:</span>
+                                <p class="font-bold text-slate-950">{{ $room->current_participants }}/{{ $room->max_participants }}</p>
                             </div>
                         </div>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Laravel Echo and Pusher -->
+    <!-- Realtime Echo and Pusher -->
     <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.15.3/dist/echo.iife.js"></script>
     
@@ -262,6 +266,79 @@
                 this.chatPollingInterval = null;
                 
                 this.initializeCall();
+            }
+
+            notify(message, tone = 'info') {
+                const rail = document.getElementById('callToastRail');
+                if (!rail) return;
+
+                const styles = ['info', 'success', 'warning', 'danger'];
+                const toneClass = styles.includes(tone) ? tone : 'info';
+
+                const toast = document.createElement('div');
+                toast.className = `laurin-toast laurin-toast--${toneClass}`;
+                toast.setAttribute('role', toneClass === 'danger' ? 'alert' : 'status');
+
+                const content = document.createElement('div');
+                content.className = 'flex items-start gap-3';
+
+                const dot = document.createElement('span');
+                dot.className = 'mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-current opacity-80';
+
+                const text = document.createElement('p');
+                text.className = 'leading-6';
+                text.textContent = message;
+
+                const dismiss = document.createElement('button');
+                dismiss.type = 'button';
+                dismiss.className = '-me-2 ms-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-lg leading-none opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-current/20';
+                dismiss.setAttribute('aria-label', 'Dismiss notification');
+                dismiss.textContent = '×';
+                dismiss.addEventListener('click', () => toast.remove());
+
+                content.append(dot, text, dismiss);
+                toast.appendChild(content);
+                rail.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'transition', 'duration-300');
+                    setTimeout(() => toast.remove(), 320);
+                }, 4200);
+            }
+
+            confirmRoleSwitch(nextRole) {
+                const dialog = document.getElementById('roleSwitchDialog');
+                const message = document.getElementById('roleSwitchMessage');
+                const cancel = document.getElementById('cancelRoleSwitch');
+                const confirm = document.getElementById('confirmRoleSwitch');
+
+                if (!dialog || !message || !cancel || !confirm) {
+                    return Promise.resolve(false);
+                }
+
+                message.textContent = `The next round will make you the ${nextRole}. Your current round score stays saved.`;
+                dialog.classList.remove('hidden');
+                dialog.classList.add('flex');
+
+                return new Promise((resolve) => {
+                    const close = (value) => {
+                        dialog.classList.add('hidden');
+                        dialog.classList.remove('flex');
+                        cancel.removeEventListener('click', onCancel);
+                        confirm.removeEventListener('click', onConfirm);
+                        dialog.removeEventListener('click', onBackdrop);
+                        resolve(value);
+                    };
+                    const onCancel = () => close(false);
+                    const onConfirm = () => close(true);
+                    const onBackdrop = (event) => {
+                        if (event.target === dialog) close(false);
+                    };
+
+                    cancel.addEventListener('click', onCancel);
+                    confirm.addEventListener('click', onConfirm);
+                    dialog.addEventListener('click', onBackdrop);
+                });
             }
 
             async initializeCall() {
@@ -303,7 +380,6 @@
                     }, 3000);
                     
                 } catch (error) {
-                    console.error('Error accessing media devices:', error);
                     this.updateConnectionStatus('Error accessing camera/microphone', 'red');
                     // Hide permission notice even on error
                     document.getElementById('permissionNotice').style.display = 'none';
@@ -312,7 +388,7 @@
 
             simulateRemoteConnection() {
                 const remoteVideo = document.getElementById('remoteVideo');
-                remoteVideo.style.background = 'linear-gradient(45deg, #667eea 0%, #764ba2 100%)';
+                remoteVideo.style.background = 'linear-gradient(135deg, #0f172a 0%, #7c3aed 52%, #14b8a6 100%)';
                 remoteVideo.innerHTML = '<div class="flex items-center justify-center h-full text-white text-2xl">Other Participant Connected</div>';
                 this.updateConnectionStatus('Connected to other participant', 'green');
             }
@@ -323,7 +399,6 @@
                 const sendButton = document.getElementById('sendMessage');
 
                 if (!chatInput || !sendButton) {
-                    console.error('Chat elements not found');
                     return;
                 }
 
@@ -350,7 +425,6 @@
                 this.loadExistingMessages().then(() => {
                     this.setupChatSubscriptions();
                 }).catch(error => {
-                    console.error('Failed to initialize chat:', error);
                     // Still set up subscriptions even if loading fails
                     this.setupChatSubscriptions();
                 });
@@ -358,7 +432,6 @@
 
             sendChatMessage(message) {
                 if (!message || !message.trim()) {
-                    console.warn('Attempted to send empty message');
                     return;
                 }
 
@@ -367,14 +440,10 @@
                 const sendButton = document.getElementById('sendMessage');
 
                 if (!csrfToken) {
-                    console.error('CSRF token not found');
-                    alert('Security token missing. Please refresh the page.');
+                    this.notify('Security token missing. Please refresh the page.', 'danger');
                     return;
                 }
 
-                console.log('Sending message:', message.trim(), 'to room:', this.roomId);
-
-                // Disable input while sending
                 if (chatInput) chatInput.disabled = true;
                 if (sendButton) sendButton.disabled = true;
 
@@ -388,41 +457,33 @@
                     body: JSON.stringify({ message: message.trim() })
                 })
                 .then(async (response) => {
-                    console.log('Response status:', response.status, response.statusText);
-                    
                     let data = null;
                     const responseText = await response.text();
                     
                     try {
                         data = JSON.parse(responseText);
                     } catch (error) {
-                        console.error('Failed to parse response:', error, 'Response text:', responseText);
                         throw new Error('Invalid response from server');
                     }
 
                     if (!response.ok) {
                         const errorMessage = data?.message || data?.error || `HTTP error! status: ${response.status}`;
-                        console.error('Server error:', errorMessage, data);
                         throw new Error(errorMessage);
                     }
 
                     if (!data || data.status !== 'success') {
-                        const errorMessage = data?.message || 'Unknown error';
-                        console.error('Message send failed:', errorMessage, data);
+                        const errorMessage = data?.message || 'Something went wrong';
                         throw new Error(errorMessage);
                     }
 
-                    console.log('Message sent successfully:', data);
                     const isOwn = Number(data.user_id) === Number(this.userId);
                     this.addChatMessage(data.sender || 'You', data.message, isOwn);
                     this.lastMessageId = Math.max(this.lastMessageId || 0, data.id || 0);
                 })
                 .catch(error => {
-                    console.error('Error sending message:', error);
-                    alert('Failed to send message: ' + (error.message || 'Unknown error'));
+                    this.notify('Failed to send message: ' + (error.message || 'Something went wrong'), 'danger');
                 })
                 .finally(() => {
-                    // Re-enable input after sending
                     if (chatInput) {
                         chatInput.disabled = false;
                         chatInput.focus();
@@ -435,28 +496,25 @@
                 const chatMessages = document.getElementById('chatMessages');
                 
                 if (!chatMessages) {
-                    console.error('Chat messages container not found');
                     return;
                 }
-                
-                console.log('Adding chat message:', { sender, message, isOwn });
-                
+
                 if (chatMessages.children.length === 1 && chatMessages.children[0].textContent.includes('Chat messages will appear here')) {
                     chatMessages.innerHTML = '';
                 }
 
                 const messageDiv = document.createElement('div');
-                messageDiv.className = `mb-3 ${isOwn ? 'text-right' : 'text-left'}`;
+                messageDiv.className = `mb-4 flex ${isOwn ? 'justify-end' : 'justify-start'}`;
                 
                 const messageContent = document.createElement('div');
-                messageContent.className = `inline-block max-w-xs px-4 py-2 rounded-lg ${
+                messageContent.className = `max-w-[min(78%,32rem)] rounded-3xl px-4 py-3 text-sm font-semibold leading-6 shadow-sm ${
                     isOwn 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-200 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
+                        ? 'bg-slate-950 text-white' 
+                        : 'border border-slate-200 bg-white text-slate-900'
                 }`;
                 
                 messageContent.innerHTML = `
-                    <div class="text-xs opacity-75 mb-1">${sender}</div>
+                    <div class="mb-1 text-xs font-black uppercase tracking-[0.16em] opacity-60">${sender}</div>
                     <div>${message}</div>
                 `;
                 
@@ -464,19 +522,16 @@
                 chatMessages.appendChild(messageDiv);
                 
                 chatMessages.scrollTop = chatMessages.scrollHeight;
-                console.log('Message added to DOM, total messages:', chatMessages.children.length);
             }
 
             async loadExistingMessages() {
                 try {
                     const response = await fetch(`/public-rooms/${this.roomId}/chat/messages`);
                     if (!response.ok) {
-                        console.error('Failed to load messages:', response.status, response.statusText);
                         throw new Error(`HTTP error! status: ${response.status}`);
                     }
 
                     const messages = await response.json();
-                    console.log('Loaded messages:', messages);
                     
                     if (messages && messages.length > 0) {
                         messages.forEach(message => {
@@ -486,7 +541,6 @@
                         });
                     }
                 } catch (error) {
-                    console.error('Error loading messages:', error);
                 }
             }
 
@@ -494,25 +548,15 @@
                 if (window.Echo) {
                     try {
                         const channel = window.Echo.private(`public-room.${this.roomId}`);
-                        console.log('Echo channel created:', `public-room.${this.roomId}`);
                         
                         channel.listen('.chat-message', (event) => {
-                            console.log('Received chat message via Echo:', event);
                             this.handleIncomingChat(event);
                         });
                         
-                        channel.subscribed(() => {
-                            console.log('Successfully subscribed to chat channel');
-                        });
-                        
                         channel.error((error) => {
-                            console.error('Echo channel error:', error);
                         });
                     } catch (error) {
-                        console.error('Failed to subscribe via Echo:', error);
                     }
-                } else {
-                    console.warn('Laravel Echo is not available. Using polling for chat messages.');
                 }
                 
                 // Always start polling as a fallback (runs every 3 seconds)
@@ -521,7 +565,6 @@
 
             handleIncomingChat(event) {
                 if (!event) {
-                    console.warn('Received empty chat event');
                     return;
                 }
 
@@ -529,16 +572,9 @@
                 const messageId = Number(event.id ?? 0);
                 const isOwn = senderId === Number(this.userId);
 
-                console.log('Handling incoming chat:', { messageId, senderId, isOwn, sender: event.sender });
-
-                // Only process if we haven't seen this message yet
                 if (messageId > (this.lastMessageId || 0)) {
-                    // Add the message (we might have missed our own if page was reloaded)
-                    this.addChatMessage(event.sender || 'Unknown', event.message || '', isOwn);
+                    this.addChatMessage(event.sender || 'Participant', event.message || '', isOwn);
                     this.lastMessageId = Math.max(this.lastMessageId || 0, messageId);
-                    console.log('Added message to chat, new lastMessageId:', this.lastMessageId);
-                } else {
-                    console.log('Skipping message, already seen:', messageId, 'lastMessageId:', this.lastMessageId);
                 }
             }
 
@@ -575,14 +611,12 @@
                             if (messageId > (this.lastMessageId || 0)) {
                                 // Add all new messages, whether from us or others
                                 // (we might have missed our own if page was reloaded)
-                                this.addChatMessage(message.sender || 'Unknown', message.message || '', isOwn);
+                                this.addChatMessage(message.sender || 'Participant', message.message || '', isOwn);
                                 this.lastMessageId = Math.max(this.lastMessageId || 0, messageId);
                             }
                         });
                     })
-                    .catch(error => {
-                        console.warn('Could not poll chat messages:', error);
-                    });
+                    .catch(() => {});
             }
 
             // Question functionality
@@ -595,10 +629,8 @@
                     const response = await fetch(`/public-rooms/{{ $room->id }}/questions`);
                     if (response.ok) {
                         this.questions = await response.json();
-                        console.log('Loaded questions:', this.questions);
                     }
                 } catch (error) {
-                    console.error('Error loading questions:', error);
                 }
             }
 
@@ -610,20 +642,26 @@
                 
                 if (this.questionsVisible) {
                     questionDisplay.style.display = 'block';
+                    questionsToggleBtn.setAttribute('aria-expanded', 'true');
+                    questionsToggleBtn.setAttribute('aria-label', 'Hide interview questions');
+                    questionsToggleBtn.setAttribute('title', 'Hide interview questions');
                     questionsToggleBtn.innerHTML = 'Hide Questions';
-                    questionsToggleBtn.classList.remove('bg-purple-600', 'hover:bg-purple-700');
-                    questionsToggleBtn.classList.add('bg-gray-600', 'hover:bg-gray-700');
+                    questionsToggleBtn.classList.remove('bg-violet-600', 'hover:bg-violet-700');
+                    questionsToggleBtn.classList.add('bg-slate-800', 'hover:bg-slate-950');
                 } else {
                     questionDisplay.style.display = 'none';
+                    questionsToggleBtn.setAttribute('aria-expanded', 'false');
+                    questionsToggleBtn.setAttribute('aria-label', 'Show interview questions');
+                    questionsToggleBtn.setAttribute('title', 'Show interview questions');
                     questionsToggleBtn.innerHTML = 'Show Questions';
-                    questionsToggleBtn.classList.remove('bg-gray-600', 'hover:bg-gray-700');
-                    questionsToggleBtn.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    questionsToggleBtn.classList.remove('bg-slate-800', 'hover:bg-slate-950');
+                    questionsToggleBtn.classList.add('bg-violet-600', 'hover:bg-violet-700');
                 }
             }
 
             startQuestions() {
                 if (this.questions.length === 0) {
-                    alert('No questions available for this interview field.');
+                    this.notify('No questions available for this interview field.', 'warning');
                     return;
                 }
                 
@@ -641,20 +679,20 @@
                 
                 questionDisplay.innerHTML = `
                     <div class="mb-4">
-                        <h4 class="text-lg font-semibold mb-2">${currentQuestion.question}</h4>
-                        <div class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <h4 class="mb-2 font-display text-2xl font-bold text-slate-950">${currentQuestion.question}</h4>
+                        <div class="mb-4 text-sm font-semibold text-slate-500">
                             Difficulty: ${currentQuestion.difficulty_level} | Time: ${currentQuestion.time_limit_seconds}s
                         </div>
                     </div>
                     <div class="space-y-3">
                         ${currentQuestion.options.map((option, index) => `
-                            <button class="w-full text-left p-4 border-2 border-gray-300 dark:border-gray-600 rounded-lg hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900 transition-all duration-200 answer-option group" data-answer="${index}">
+                            <button type="button" class="answer-option laurin-answer-option group" data-answer="${index}">
                                 <div class="flex items-center">
-                                    <div class="flex-shrink-0 w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center text-sm font-semibold text-gray-600 dark:text-gray-300 group-hover:bg-blue-200 group-hover:text-blue-800 transition-colors">
+                                    <div class="laurin-answer-option-marker">
                                         ${String.fromCharCode(65 + index)}
                                     </div>
                                     <div class="ml-3 flex-1">
-                                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${option}</p>
+                                        <p class="text-sm font-bold text-slate-950">${option}</p>
                                     </div>
                                 </div>
                             </button>
@@ -684,14 +722,6 @@
                 const correctAnswerNum = Number(currentQuestion.correct_answer);
                 const isCorrect = selectedAnswerNum === correctAnswerNum;
                 
-                console.log('Answer selected:', {
-                    selected: selectedAnswerNum,
-                    correct: correctAnswerNum,
-                    isCorrect: isCorrect,
-                    question: currentQuestion.question
-                });
-                
-                // Track the answer
                 this.answers.push({
                     questionId: currentQuestion.id,
                     question: currentQuestion.question,
@@ -718,7 +748,8 @@
                 });
                 
                 // Highlight selected answer
-                targetElement.classList.add('bg-blue-100', 'border-blue-500', 'ring-2', 'ring-blue-300');
+                targetElement.classList.add('bg-violet-50', 'border-violet-500', 'ring-4', 'ring-violet-100');
+                targetElement.classList.remove('border-slate-200');
                 
                 // Show feedback
                 this.showAnswerFeedback(selectedAnswerNum, isCorrect);
@@ -731,28 +762,27 @@
 
             showAnswerFeedback(selectedIndex, isCorrect) {
                 // Use the isCorrect value passed from selectAnswer to ensure consistency
+                const correctIndex = Number(this.questions[this.currentQuestionIndex].correct_answer);
                 if (typeof isCorrect === 'undefined') {
-                    // Fallback: recalculate if not provided
-                    const correctIndex = Number(this.questions[this.currentQuestionIndex].correct_answer);
                     const selectedNum = Number(selectedIndex);
                     isCorrect = selectedNum === correctIndex;
                 }
                 
                 const feedbackDiv = document.createElement('div');
-                feedbackDiv.className = `mt-4 p-4 rounded-lg ${isCorrect ? 'bg-green-100 border-green-300' : 'bg-red-100 border-red-300'} border-2`;
+                feedbackDiv.className = `laurin-callout mt-4 p-4 ${isCorrect ? 'laurin-callout--success' : 'laurin-callout--danger'}`;
                 feedbackDiv.innerHTML = `
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
                             ${isCorrect ? 
-                                '<svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>' :
+                                '<svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>' :
                                 '<svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>'
                             }
                         </div>
                         <div class="ml-3">
-                            <p class="text-sm font-medium ${isCorrect ? 'text-green-800' : 'text-red-800'}">
+                            <p class="text-sm font-black ${isCorrect ? 'text-emerald-800' : 'text-red-800'}">
                                 ${isCorrect ? 'Correct!' : 'Incorrect!'}
                             </p>
-                            <p class="text-sm ${isCorrect ? 'text-green-700' : 'text-red-700'}">
+                            <p class="text-sm font-semibold ${isCorrect ? 'text-emerald-700' : 'text-red-700'}">
                                 ${this.questions[this.currentQuestionIndex].explanation || 'No explanation provided.'}
                             </p>
                         </div>
@@ -803,7 +833,7 @@
 
             showTimeoutMessage() {
                 const timeoutDiv = document.createElement('div');
-                timeoutDiv.className = 'mt-4 p-4 rounded-lg bg-yellow-100 border-yellow-300 border-2';
+                timeoutDiv.className = 'mt-4 rounded-3xl border-2 border-amber-200 bg-amber-50 p-4';
                 timeoutDiv.innerHTML = `
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
@@ -812,7 +842,7 @@
                             </svg>
                         </div>
                         <div class="ml-3">
-                            <p class="text-sm font-medium text-yellow-800">Time's Up!</p>
+                            <p class="text-sm font-bold text-yellow-800">Time's Up!</p>
                             <p class="text-sm text-yellow-700">No answer was selected within the time limit.</p>
                         </div>
                     </div>
@@ -843,11 +873,11 @@
                 scoreDisplay.textContent = `Score: ${this.score.correct}/${this.score.total} (${this.score.percentage}%)`;
                 
                 if (this.score.percentage >= 80) {
-                    scoreDisplay.className = 'text-sm font-semibold text-green-600 dark:text-green-400';
+                    scoreDisplay.className = 'text-sm font-semibold text-green-600';
                 } else if (this.score.percentage >= 60) {
-                    scoreDisplay.className = 'text-sm font-semibold text-yellow-600 dark:text-yellow-400';
+                    scoreDisplay.className = 'text-sm font-semibold text-yellow-600';
                 } else {
-                    scoreDisplay.className = 'text-sm font-semibold text-red-600 dark:text-red-400';
+                    scoreDisplay.className = 'text-sm font-semibold text-red-600';
                 }
             }
 
@@ -861,23 +891,24 @@
                 this.updateQuestionControls();
             }
 
-            switchRoles() {
+            async switchRoles() {
                 if (this.userRole !== 'interviewer') {
-                    alert('Only the interviewer can switch roles after finishing the round.');
+                    this.notify('Only the interviewer can switch roles after finishing the round.', 'warning');
                     return;
                 }
 
                 if (!this.roundCompleted) {
-                    alert('Please complete the current round before switching roles.');
+                    this.notify('Please complete the current round before switching roles.', 'warning');
                     return;
                 }
 
                 if (this.currentRound >= this.totalRounds) {
-                    alert('All rounds have been completed!');
+                    this.notify('All rounds have been completed.', 'success');
                     return;
                 }
 
-                if (confirm('Switch roles for the next round? This will make you the ' + (this.userRole === 'interviewer' ? 'interviewee' : 'interviewer') + '.')) {
+                const nextRole = this.userRole === 'interviewer' ? 'interviewee' : 'interviewer';
+                if (await this.confirmRoleSwitch(nextRole)) {
                     fetch(`/public-rooms/${this.roomId}/switch-roles`, {
                         method: 'POST',
                         headers: {
@@ -896,16 +927,15 @@
                         }
 
                         if (!response.ok || !data || !data.success) {
-                            const message = data?.message || 'Unknown error';
-                            alert('Error switching roles: ' + message);
+                            const message = data?.message || 'Something went wrong';
+                            this.notify('Error switching roles: ' + message, 'danger');
                             return;
                         }
 
                         window.location.reload();
                     })
                     .catch(error => {
-                        console.error('Error switching roles:', error);
-                        alert('Error switching roles. Please try again.');
+                        this.notify('Error switching roles. Please try again.', 'danger');
                     });
                 }
             }
@@ -914,13 +944,27 @@
                 const resultsHtml = `
                     <div class="text-center">
                         <div class="mb-6">
-                            <h4 class="text-2xl font-bold mb-2">Interview Questions Completed!</h4>
-                            <div class="text-4xl font-bold ${this.score.percentage >= 80 ? 'text-green-600' : this.score.percentage >= 60 ? 'text-yellow-600' : 'text-red-600'}">
+                            <h4 class="mb-2 font-display text-3xl font-bold text-slate-950">Interview Questions Completed</h4>
+                            <div class="font-display text-6xl font-bold ${this.score.percentage >= 80 ? 'text-emerald-600' : this.score.percentage >= 60 ? 'text-amber-600' : 'text-red-600'}">
                                 ${this.score.percentage}%
                             </div>
-                            <p class="text-lg text-gray-600 dark:text-gray-400">
+                            <p class="mt-2 text-lg font-semibold text-slate-500">
                                 ${this.score.correct} out of ${this.score.total} questions correct
                             </p>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-3">
+                            <div class="laurin-metric laurin-metric--emerald">
+                                <div class="font-display text-3xl font-bold text-emerald-700">${this.score.correct}</div>
+                                <div class="text-sm font-black uppercase text-emerald-700">Correct</div>
+                            </div>
+                            <div class="laurin-metric laurin-metric--amber">
+                                <div class="font-display text-3xl font-bold text-amber-700">${this.score.total - this.score.correct}</div>
+                                <div class="text-sm font-black uppercase text-amber-700">Review</div>
+                            </div>
+                            <div class="laurin-metric laurin-metric--violet">
+                                <div class="font-display text-3xl font-bold text-violet-700">${this.currentRound}/${this.totalRounds}</div>
+                                <div class="text-sm font-black uppercase text-violet-700">Round</div>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -981,15 +1025,15 @@
             updateMuteButton() {
                 const btn = document.getElementById('muteBtn');
                 btn.className = this.isMuted ? 
-                    'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full' :
-                    'bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-full';
+                    'laurin-call-button bg-red-600' :
+                    'laurin-call-button bg-white/10';
             }
 
             updateVideoButton() {
                 const btn = document.getElementById('videoBtn');
                 btn.className = this.isVideoOn ? 
-                    'bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-full' :
-                    'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full';
+                    'laurin-call-button bg-white/10' :
+                    'laurin-call-button bg-red-600';
             }
 
             updateConnectionStatus(message, color) {

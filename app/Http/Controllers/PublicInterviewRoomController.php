@@ -18,7 +18,7 @@ class PublicInterviewRoomController extends Controller
     public function index()
     {
         $rooms = PublicInterviewRoom::with(['creator', 'interviewField', 'participants'])
-            ->where('status', 'waiting')
+            ->whereIn('status', ['waiting', 'active'])
             ->where('is_public', true)
             ->orderBy('created_at', 'desc')
             ->paginate(10);

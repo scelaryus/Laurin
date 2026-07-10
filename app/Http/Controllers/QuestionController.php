@@ -37,11 +37,21 @@ class QuestionController extends Controller
         }
 
         $questions = $query->orderBy('created_at', 'desc')->paginate(15);
-        $interviewFields = InterviewField::where('is_active', true)->get();
+        $interviewFields = InterviewField::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $questionStats = [
+            'total' => Question::count(),
+            'active' => Question::where('is_active', true)->count(),
+            'fields' => $interviewFields->count(),
+            'advanced' => Question::where('difficulty_level', 'advanced')->count(),
+        ];
         
         $difficultyLevels = ['beginner', 'intermediate', 'advanced'];
 
-        return view('questions.index', compact('questions', 'interviewFields', 'difficultyLevels'));
+        return view('questions.index', compact('questions', 'interviewFields', 'difficultyLevels', 'questionStats'));
     }
 
     /**

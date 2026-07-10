@@ -2,8 +2,8 @@
 
 @php
 $classes = ($active ?? false)
-            ? 'block w-full ps-3 pe-4 py-2 border-l-4 border-indigo-400 dark:border-indigo-600 text-start text-base font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/50 focus:outline-none focus:text-indigo-800 dark:focus:text-indigo-200 focus:bg-indigo-100 dark:focus:bg-indigo-900 focus:border-indigo-700 dark:focus:border-indigo-300 transition duration-150 ease-in-out'
-            : 'block w-full ps-3 pe-4 py-2 border-l-4 border-transparent text-start text-base font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 focus:outline-none focus:text-gray-800 dark:focus:text-gray-200 focus:bg-gray-50 dark:focus:bg-gray-700 focus:border-gray-300 dark:focus:border-gray-600 transition duration-150 ease-in-out';
+            ? 'block w-full rounded-2xl bg-slate-950 px-4 py-3 text-start text-base font-bold text-white shadow-lg shadow-slate-950/20 transition duration-200 ease-out focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-300'
+            : 'block w-full rounded-2xl px-4 py-3 text-start text-base font-bold text-slate-600 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-white/82 hover:text-violet-700 active:translate-y-0 focus:outline-none focus-visible:bg-white focus-visible:text-violet-800 focus-visible:ring-4 focus-visible:ring-violet-200';
 @endphp
 
 <a {{ $attributes->merge(['class' => $classes]) }}>

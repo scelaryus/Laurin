@@ -69,6 +69,35 @@ class ResultsController extends Controller
         // Get skill analysis
         $skillAnalysis = $this->getSkillAnalysis($user->id);
 
+        $latestResult = $recentResults->first();
+        $bestField = $performanceByField->sortByDesc('average_score')->first();
+        $resultInsights = [
+            [
+                'label' => 'Latest finish',
+                'value' => $latestResult ? round($latestResult->score_percentage ?? 0, 1) . '%' : 'Pending',
+                'detail' => $latestResult
+                    ? ($latestResult->interviewField->name ?? 'Interview') . ' completed ' . optional($latestResult->completed_at)->diffForHumans()
+                    : 'Complete an interview to unlock your first live insight.',
+                'tone' => 'from-violet-600 to-fuchsia-500',
+            ],
+            [
+                'label' => 'Best field',
+                'value' => $bestField ? ($bestField['field']->name ?? 'Field archived') : 'Pending',
+                'detail' => $bestField
+                    ? $bestField['average_score'] . '% average across ' . $bestField['total_interviews'] . ' sessions'
+                    : 'Field momentum appears after your first completed session.',
+                'tone' => 'from-emerald-500 to-teal-500',
+            ],
+            [
+                'label' => 'Achievement stack',
+                'value' => (string) $achievements->count(),
+                'detail' => $achievements->count()
+                    ? 'Milestones earned and ready for the screenshot.'
+                    : 'Practice streaks and score milestones will collect here.',
+                'tone' => 'from-amber-400 to-orange-500',
+            ],
+        ];
+
         return view('results.dashboard', compact(
             'recentResults',
             'totalInterviews',
@@ -77,7 +106,8 @@ class ResultsController extends Controller
             'performanceByField',
             'achievements',
             'trends',
-            'skillAnalysis'
+            'skillAnalysis',
+            'resultInsights'
         ));
     }
 
@@ -287,8 +317,7 @@ class ResultsController extends Controller
 
         $results = $query->orderBy('completed_at', 'desc')->get();
 
-        // Generate PDF (placeholder implementation)
-        return $this->generatePDF($results, $user);
+        return $this->generateCsv($results, $user);
     }
 
     /**
@@ -511,16 +540,50 @@ class ResultsController extends Controller
     }
 
     /**
-     * Generate PDF export.
+     * Generate a spreadsheet-friendly CSV export.
      */
-    private function generatePDF($results, $user)
+    private function generateCsv($results, $user)
     {
-        // This would typically use a PDF library like DomPDF or TCPDF
-        // For now, we'll return a simple response
-        return response()->json([
-            'message' => 'PDF export functionality will be implemented',
-            'results_count' => $results->count(),
-            'user' => $user->name,
+        $filename = 'laurin-results-' . now()->format('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($results, $user) {
+            $handle = fopen('php://output', 'w');
+
+            fputcsv($handle, [
+                'Candidate',
+                'Field',
+                'Completed At',
+                'Score %',
+                'Total Questions',
+                'Correct',
+                'Incorrect',
+                'Timeouts',
+                'Duration Minutes',
+                'Average Response Seconds',
+                'Overall Rating',
+                'Interviewer Notes',
+            ]);
+
+            foreach ($results as $result) {
+                fputcsv($handle, [
+                    $user->name,
+                    $result->interviewField->name ?? '',
+                    optional($result->completed_at)->format('Y-m-d H:i:s'),
+                    $result->score_percentage,
+                    $result->total_questions,
+                    $result->correct_answers,
+                    $result->incorrect_answers,
+                    $result->timeout_answers,
+                    $result->duration_minutes,
+                    $result->average_response_time,
+                    $result->overall_rating,
+                    $result->interviewer_notes,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 }

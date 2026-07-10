@@ -12,7 +12,12 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['DM Sans', ...defaultTheme.fontFamily.sans],
+                display: ['Space Grotesk', ...defaultTheme.fontFamily.sans],
+            },
+            boxShadow: {
+                glow: '0 24px 80px -32px rgba(124, 58, 237, 0.55)',
+                card: '0 20px 60px -36px rgba(15, 23, 42, 0.45)',
             },
         },
     },

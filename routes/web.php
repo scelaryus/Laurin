@@ -5,14 +5,26 @@ use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\VideoCallController;
 use App\Http\Controllers\InterviewInvitationController;
+use App\Http\Controllers\InterviewSessionController;
 use App\Http\Controllers\MatchmakingController;
 use App\Http\Controllers\InterviewFeedbackController;
 use App\Http\Controllers\ResultsController;
 use App\Http\Controllers\PublicRoomChatController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
-    return redirect()->route('login');
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return view('welcome', [
+        'landingStats' => [
+            'fields' => Schema::hasTable('interview_fields') ? \App\Models\InterviewField::where('is_active', true)->count() : 0,
+            'questions' => Schema::hasTable('questions') ? \App\Models\Question::count() : 0,
+            'rooms' => Schema::hasTable('public_interview_rooms') ? \App\Models\PublicInterviewRoom::whereIn('status', ['waiting', 'active'])->count() : 0,
+        ],
+    ]);
 });
 
 // Chat routes
@@ -61,9 +73,11 @@ Route::middleware('auth')->group(function () {
     
     
     // Interview routes
-    Route::resource('interviews', InterviewController::class);
+    Route::resource('interviews', InterviewController::class)->except(['edit', 'update']);
+    Route::view('/video-call-lab', 'interviews.video-call-simulation')->name('interviews.video-call-lab');
     Route::post('/interviews/{interview}/start', [InterviewController::class, 'start'])->name('interviews.start');
     Route::post('/interviews/{interview}/complete', [InterviewController::class, 'complete'])->name('interviews.complete');
+    Route::get('/interviews/{interview}/session', [InterviewSessionController::class, 'show'])->name('interviews.session');
     
     // Question bank routes
     Route::resource('questions', QuestionController::class);
@@ -79,9 +93,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/public-rooms/create', [App\Http\Controllers\PublicInterviewRoomController::class, 'create'])->name('public-rooms.create');
     Route::post('/public-rooms', [App\Http\Controllers\PublicInterviewRoomController::class, 'store'])->name('public-rooms.store');
     Route::get('/public-rooms/{room}', [App\Http\Controllers\PublicInterviewRoomController::class, 'show'])->name('public-rooms.show');
-    Route::get('/public-rooms/{room}/edit', [App\Http\Controllers\PublicInterviewRoomController::class, 'edit'])->name('public-rooms.edit');
-    Route::put('/public-rooms/{room}', [App\Http\Controllers\PublicInterviewRoomController::class, 'update'])->name('public-rooms.update');
-    Route::delete('/public-rooms/{room}', [App\Http\Controllers\PublicInterviewRoomController::class, 'destroy'])->name('public-rooms.destroy');
     
     Route::post('/public-rooms/join', [App\Http\Controllers\PublicInterviewRoomController::class, 'joinByCode'])->name('public-rooms.join');
     Route::post('/public-rooms/{room}/start', [App\Http\Controllers\PublicInterviewRoomController::class, 'start'])->name('public-rooms.start');

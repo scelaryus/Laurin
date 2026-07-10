@@ -109,6 +109,38 @@ class DashboardController extends Controller
             ->orderBy('completed_at', 'desc')
             ->limit(5)
             ->get();
+
+        $latestResult = $recentResults->first();
+        $bestResult = $userResults->sortByDesc('score_percentage')->first();
+        $nextMove = [
+            'label' => 'Recommended next move',
+            'title' => 'Create a timed interview and review the result history after completion.',
+            'detail' => 'Build a score baseline, then compare field momentum after each session.',
+            'href' => route('interviews.create'),
+            'cta' => 'Start practice',
+        ];
+
+        if ($latestResult) {
+            $latestField = $latestResult->interviewField->name ?? 'your latest field';
+            $nextMove = [
+                'label' => 'Next best rep',
+                'title' => 'Run one more ' . $latestField . ' session while the feedback is fresh.',
+                'detail' => 'Latest score: ' . number_format((float) $latestResult->score_percentage, 1) . '%. Keep the streak visible.',
+                'href' => route('interviews.create'),
+                'cta' => 'Create session',
+            ];
+        }
+
+        if ($bestResult && (float) $bestResult->score_percentage >= 90) {
+            $bestField = $bestResult->interviewField->name ?? 'top field';
+            $nextMove = [
+                'label' => 'Momentum unlocked',
+                'title' => 'Turn that ' . number_format((float) $bestResult->score_percentage, 1) . '% ' . $bestField . ' result into a public-room rep.',
+                'detail' => 'High scores make great live practice anchors. Invite a candidate and switch roles.',
+                'href' => route('public-rooms.index'),
+                'cta' => 'Find a room',
+            ];
+        }
         
         // Combine and sort recent activity
         $recentActivity = collect()
@@ -154,7 +186,8 @@ class DashboardController extends Controller
             'totalQuestionsAnswered',
             'questionsToday',
             'questionsChange',
-            'recentActivity'
+            'recentActivity',
+            'nextMove'
         ));
     }
 }

@@ -25,6 +25,4 @@ if (pusherKey) {
         forceTLS: pusherScheme === 'https',
         enabledTransports: ['ws', 'wss'],
     });
-} else {
-    console.warn('Pusher credentials are missing. Laravel Echo will not be initialized.');
 }

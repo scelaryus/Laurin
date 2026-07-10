@@ -1,134 +1,145 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Question Details') }}
-            </h2>
-            <div class="flex space-x-2">
-                <a href="{{ route('questions.edit', $question) }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
-                    Edit Question
-                </a>
-                <a href="{{ route('questions.index') }}" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
-                    Back to Questions
-                </a>
+        <div class="flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="laurin-kicker">Question detail</p>
+                <h1 class="mt-3 font-display text-3xl font-bold text-slate-950 sm:text-4xl">{{ $question->interviewField->name }}</h1>
+                <p class="mt-2 max-w-2xl text-slate-600">Review the prompt, answer options, explanation, and usage metadata.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('questions.edit', $question) }}" class="laurin-action">Edit question</a>
+                <a href="{{ route('questions.index') }}" class="laurin-ghost">Back</a>
             </div>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6">
-                    <!-- Question Header -->
-                    <div class="flex items-center justify-between mb-6">
-                        <div class="flex items-center space-x-3">
-                            <h3 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                                {{ $question->interviewField->name }}
-                            </h3>
-                            <span class="px-3 py-1 text-sm font-medium rounded-full 
-                                @if($question->difficulty_level === 'beginner') bg-green-100 text-green-800
-                                @elseif($question->difficulty_level === 'intermediate') bg-yellow-100 text-yellow-800
-                                @else bg-red-100 text-red-800
-                                @endif">
-                                {{ ucfirst($question->difficulty_level) }}
+    <div class="laurin-page">
+        @php
+            $difficultyClass = match($question->difficulty_level) {
+                'beginner' => 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                'intermediate' => 'bg-amber-50 text-amber-700 border-amber-100',
+                default => 'bg-red-50 text-red-700 border-red-100',
+            };
+            $usageCount = $question->interviewSessions()->count();
+            $optionCount = count($question->options);
+            $readinessLabel = $question->is_active ? 'Ready for sessions' : 'Paused from sessions';
+            $readinessTone = $question->is_active ? 'text-emerald-100' : 'text-red-100';
+        @endphp
+
+        <div class="grid gap-6 lg:grid-cols-[1fr_0.42fr]">
+            <section class="space-y-6">
+                <div class="laurin-live-stage p-6 sm:p-8">
+                    <div class="laurin-live-surface">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="laurin-chip laurin-chip--glass">{{ ucfirst($question->difficulty_level) }}</span>
+                            <span class="laurin-chip laurin-chip--glass {{ $question->is_active ? 'text-emerald-100' : 'text-red-100' }}">
+                                {{ $question->is_active ? 'Active' : 'Inactive' }}
                             </span>
-                            @if($question->is_active)
-                                <span class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800">
-                                    Active
-                                </span>
-                            @else
-                                <span class="px-3 py-1 text-sm font-medium rounded-full bg-red-100 text-red-800">
-                                    Inactive
-                                </span>
-                            @endif
-                        </div>
-                        
-                        <div class="flex items-center space-x-2">
-                            
-                            <form method="POST" action="{{ route('questions.destroy', $question) }}" 
-                                  class="inline" 
-                                  onsubmit="return confirm('Are you sure you want to delete this question?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="px-3 py-1 text-sm rounded-lg bg-red-100 text-red-800 hover:bg-red-200">
-                                    Delete
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- Question Content -->
-                    <div class="space-y-6">
-                        <!-- Question Text -->
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                            <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Question</h4>
-                            <p class="text-gray-700 dark:text-gray-300 text-lg">{{ $question->question }}</p>
+                            <span class="laurin-chip laurin-chip--glass text-violet-100">{{ $question->time_limit_seconds }} seconds</span>
                         </div>
 
-                        <!-- Answer Options -->
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                            <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Answer Options</h4>
-                            <div class="space-y-2">
-                                @foreach($question->options as $index => $option)
-                                    <div class="flex items-center space-x-3 p-3 rounded-lg 
-                                        @if($option === $question->correct_answer) bg-green-100 dark:bg-green-900 border-2 border-green-300 dark:border-green-700
-                                        @else bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600
-                                        @endif">
-                                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium
-                                            @if($option === $question->correct_answer) bg-green-600 text-white
-                                            @else bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300
-                                            @endif">
-                                            {{ chr(65 + $index) }}
-                                        </span>
-                                        <span class="flex-1 text-gray-700 dark:text-gray-300">{{ $option }}</span>
-                                        @if($option === $question->correct_answer)
-                                            <span class="text-green-600 font-medium">✓ Correct Answer</span>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
+                        <div class="mt-8">
+                            <p class="text-xs font-black uppercase tracking-[0.24em] text-violet-200">Prompt preview</p>
+                            <h2 class="mt-3 font-display text-4xl font-bold leading-tight text-white">{{ $question->question }}</h2>
                         </div>
 
-                        <!-- Explanation -->
-                        @if($question->explanation)
-                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
-                                <h4 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-2">Explanation</h4>
-                                <p class="text-blue-800 dark:text-blue-200">{{ $question->explanation }}</p>
-                            </div>
-                        @endif
-
-                        <!-- Question Metadata -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                                <h5 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Time Limit</h5>
-                                <p class="text-gray-700 dark:text-gray-300">{{ $question->time_limit_seconds }} seconds</p>
-                            </div>
-                            
-                            <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                                <h5 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Created</h5>
-                                <p class="text-gray-700 dark:text-gray-300">{{ $question->created_at->format('M d, Y \a\t g:i A') }}</p>
-                            </div>
-                            
-                            <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                                <h5 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Last Updated</h5>
-                                <p class="text-gray-700 dark:text-gray-300">{{ $question->updated_at->format('M d, Y \a\t g:i A') }}</p>
-                            </div>
+                        <div class="mt-8 grid gap-3 sm:grid-cols-3">
+                            @foreach([
+                                ['label' => 'Options', 'value' => $optionCount],
+                                ['label' => 'Time limit', 'value' => $question->time_limit_seconds . 's'],
+                                ['label' => 'Used in', 'value' => $usageCount . ' sessions'],
+                            ] as $stat)
+                                <div class="laurin-glass-tile p-4">
+                                    <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-300">{{ $stat['label'] }}</p>
+                                    <p class="mt-2 font-display text-3xl font-bold text-white">{{ $stat['value'] }}</p>
+                                </div>
+                            @endforeach
                         </div>
-
-                        <!-- Usage Statistics (if any) -->
-                        @if($question->interviewSessions()->exists())
-                            <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-4">
-                                <h5 class="font-semibold text-yellow-900 dark:text-yellow-100 mb-2">Usage Information</h5>
-                                <p class="text-yellow-800 dark:text-yellow-200">
-                                    This question has been used in {{ $question->interviewSessions()->count() }} interview session(s).
-                                    It cannot be deleted while in use.
-                                </p>
-                            </div>
-                        @endif
                     </div>
                 </div>
-            </div>
+
+                <div class="laurin-card overflow-hidden rounded-[2rem] p-0">
+                    <div class="border-b border-slate-200/80 p-6 sm:p-8">
+                        <p class="laurin-kicker">Answer design</p>
+                        <h2 class="mt-3 font-display text-2xl font-bold text-slate-950">Answer options</h2>
+                        <p class="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-500">Correctness is visible without relying on color alone, so the review remains scannable and accessible.</p>
+                    </div>
+                    <div class="grid gap-3 p-5 sm:p-6">
+                        @foreach($question->options as $index => $option)
+                            @php $isCorrect = $option === $question->correct_answer; @endphp
+                            <div class="flex items-start gap-4 rounded-3xl border p-4 {{ $isCorrect ? 'border-emerald-200 bg-emerald-50/90 shadow-soft' : 'border-slate-200 bg-white/70' }}">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-sm font-black {{ $isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600' }}">
+                                    {{ chr(65 + $index) }}
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-semibold text-slate-800">{{ $option }}</p>
+                                    @if($isCorrect)
+                                        <p class="mt-1 text-sm font-bold text-emerald-700">Correct answer</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                @if($question->explanation)
+                    <div class="laurin-callout laurin-callout--info mt-6">
+                        <p class="laurin-kicker text-blue-700">Evaluator note</p>
+                        <h2 class="font-display text-2xl font-bold text-blue-950">Explanation</h2>
+                        <p class="mt-2 leading-7 text-slate-700">{{ $question->explanation }}</p>
+                    </div>
+                @endif
+            </section>
+
+            <aside class="space-y-4">
+                <div class="overflow-hidden rounded-[2rem] border border-slate-800 bg-slate-950 text-white shadow-2xl shadow-slate-950/25">
+                    <div class="p-6">
+                        <p class="text-xs font-black uppercase tracking-[0.22em] text-violet-200">Metadata</p>
+                        <h2 class="mt-3 font-display text-2xl font-bold">Question health</h2>
+                        <p class="mt-2 text-sm font-semibold leading-6 text-slate-300">{{ $readinessLabel }}</p>
+                    </div>
+                    <dl class="grid gap-3 border-t border-white/10 p-5">
+                        <div class="laurin-glass-tile p-4">
+                            <dt class="text-xs font-black uppercase tracking-[0.16em] text-slate-300">Field</dt>
+                            <dd class="mt-2 font-display text-xl font-bold text-white">{{ $question->interviewField->name ?? 'Field archived' }}</dd>
+                        </div>
+                        <div class="laurin-glass-tile p-4">
+                            <dt class="text-xs font-black uppercase tracking-[0.16em] text-slate-300">Readiness</dt>
+                            <dd class="mt-2 font-display text-xl font-bold {{ $readinessTone }}">{{ $question->is_active ? 'Active' : 'Inactive' }}</dd>
+                        </div>
+                        <div class="rounded-3xl border border-white/10 bg-white/5 p-4">
+                            <dt class="text-xs font-black uppercase tracking-[0.16em] text-slate-300">Created</dt>
+                            <dd class="mt-2 font-bold text-white">{{ $question->created_at->format('M d, Y \a\t g:i A') }}</dd>
+                        </div>
+                        <div class="rounded-3xl border border-white/10 bg-white/5 p-4">
+                            <dt class="text-xs font-black uppercase tracking-[0.16em] text-slate-300">Last updated</dt>
+                            <dd class="mt-2 font-bold text-white">{{ $question->updated_at->format('M d, Y \a\t g:i A') }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                @if($usageCount > 0)
+                    <div class="laurin-card rounded-[2rem] border-amber-200 bg-amber-50/80 p-6">
+                        <h2 class="font-display text-xl font-bold text-amber-950">Usage information</h2>
+                        <p class="mt-2 leading-7 text-amber-900">
+                            This question has been used in {{ $usageCount }} interview session(s). It cannot be deleted while in use.
+                        </p>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('questions.destroy', $question) }}" x-data="{ confirming: false }" class="space-y-3">
+                        @csrf
+                        @method('DELETE')
+                        <button type="button" x-show="! confirming" @click="confirming = true" class="laurin-danger w-full">Delete question</button>
+                        <div x-show="confirming" class="laurin-confirm laurin-confirm--danger">
+                            <p class="text-sm font-bold text-red-800">Delete this question permanently?</p>
+                            <div class="mt-3 flex gap-2">
+                                <button type="submit" class="laurin-danger flex-1 text-sm">Confirm delete</button>
+                                <button type="button" @click="confirming = false" class="laurin-soft flex-1 text-sm">Cancel</button>
+                            </div>
+                        </div>
+                    </form>
+                @endif
+            </aside>
         </div>
     </div>
 </x-app-layout>
-

@@ -1,61 +1,51 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Invitation Processed') }}
-        </h2>
+        <div>
+            <p class="laurin-kicker">Invitation</p>
+            <h1 class="mt-3 font-display text-3xl font-bold text-slate-950 sm:text-4xl">Invitation already processed</h1>
+            <p class="mt-2 max-w-2xl text-slate-600">This interview invitation has already been {{ $invitation->status }}.</p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100 text-center">
-                    <div class="mb-8">
-                        <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div class="laurin-page">
+        <section class="laurin-live-stage mx-auto max-w-5xl p-6 sm:p-8">
+            <div class="laurin-live-surface">
+                <div class="flex flex-col gap-6 text-left lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <div class="inline-flex h-16 w-16 items-center justify-center rounded-3xl border border-violet-300/30 bg-violet-300/15 text-violet-100">
+                            <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                         </div>
-                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-                            Invitation Already Processed
-                        </h1>
-                        <p class="text-lg text-gray-600 dark:text-gray-400">
-                            This interview invitation has already been {{ $invitation->status }}.
-                        </p>
+                        <p class="mt-6 text-xs font-black uppercase tracking-[0.24em] text-violet-200">Invitation status</p>
+                        <h2 class="mt-3 max-w-3xl font-display text-4xl font-bold leading-tight text-white sm:text-5xl">Status: {{ ucfirst($invitation->status) }}</h2>
+                        <p class="mt-4 max-w-2xl text-sm font-semibold leading-6 text-slate-300">This invitation has already been handled. The session details remain available for orientation.</p>
                     </div>
+                    <span class="w-fit rounded-full border px-4 py-2 text-sm font-black uppercase {{ $invitation->status === 'accepted' ? 'border-emerald-300/30 bg-emerald-300/15 text-emerald-100' : 'border-red-300/30 bg-red-300/15 text-red-100' }}">{{ ucfirst($invitation->status) }}</span>
+                </div>
 
-                    <div class="bg-gray-50 dark:bg-gray-700 p-6 rounded-lg mb-8">
-                        <div class="space-y-3">
-                            <div>
-                                <span class="font-medium">Interview Field:</span>
-                                <span class="ml-2">{{ $invitation->interview->interviewField->name }}</span>
-                            </div>
-                            <div>
-                                <span class="font-medium">Interviewer:</span>
-                                <span class="ml-2">{{ $invitation->inviter->name }}</span>
-                            </div>
-                            <div>
-                                <span class="font-medium">Status:</span>
-                                <span class="ml-2 capitalize px-2 py-1 rounded-full text-sm
-                                    @if($invitation->status === 'accepted') bg-green-100 text-green-800
-                                    @else bg-red-100 text-red-800 @endif">
-                                    {{ $invitation->status }}
-                                </span>
-                            </div>
-                        </div>
+                <div class="mt-8 grid gap-4 text-left sm:grid-cols-3">
+                    <div class="laurin-glass-tile p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.22em] text-slate-300">Field</p>
+                        <p class="mt-2 font-display text-xl font-bold text-white">{{ $invitation->interview->interviewField->name }}</p>
                     </div>
-
-                    <div class="flex justify-center space-x-4">
-                        @if($invitation->status === 'accepted')
-                            <a href="{{ route('interviews.video-call', $invitation->interview) }}" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-semibold">
-                                Join Interview
-                            </a>
-                        @endif
-                        <a href="{{ route('dashboard') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-semibold">
-                            Go to Dashboard
-                        </a>
+                    <div class="laurin-glass-tile p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.22em] text-slate-300">Interviewer</p>
+                        <p class="mt-2 font-display text-xl font-bold text-white">{{ $invitation->inviter->name }}</p>
+                    </div>
+                    <div class="laurin-glass-tile p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.22em] text-slate-300">Result</p>
+                        <p class="mt-2 font-display text-xl font-bold capitalize {{ $invitation->status === 'accepted' ? 'text-emerald-200' : 'text-red-200' }}">{{ $invitation->status }}</p>
                     </div>
                 </div>
+
+                <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                    @if($invitation->status === 'accepted')
+                        <a href="{{ route('interviews.video-call', $invitation->interview) }}" class="laurin-action justify-center">Join interview</a>
+                    @endif
+                    <a href="{{ route('dashboard') }}" class="rounded-full border border-white/15 bg-white/10 px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/50">Go to dashboard</a>
+                </div>
             </div>
-        </div>
+        </section>
     </div>
 </x-app-layout>

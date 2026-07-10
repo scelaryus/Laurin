@@ -15,66 +15,82 @@
             const switchRolesForm = document.getElementById('switchRolesForm');
             const switchRolesNotice = document.getElementById('switchRolesNotice');
             const roundSummaryEl = document.getElementById('roundSummary');
-            const switchRolesButton = document.getElementById('switchRolesButton');
             const startInterviewForm = document.getElementById('startInterviewForm');
             const waitingForParticipantsNotice = document.getElementById('waitingForParticipantsNotice');
             const waitingSection = document.getElementById('waitingSection');
             const activeInterviewSection = document.getElementById('activeInterviewSection');
-            const joinVideoCallLink = document.getElementById('joinVideoCallLink');
+            const rosterConnectionLabelEl = document.getElementById('rosterConnectionLabel');
+            const rosterConnectionDotEl = document.getElementById('rosterConnectionDot');
+            const rosterUpdatedAtEl = document.getElementById('rosterUpdatedAt');
+            const rosterErrorEl = document.getElementById('rosterError');
+            let snapshotInterval = null;
 
             function capitalize(value) {
-                if (!value || typeof value !== 'string') {
-                    return '';
-                }
-
+                if (!value || typeof value !== 'string') return '';
                 return value.charAt(0).toUpperCase() + value.slice(1);
             }
 
-            if (switchRolesButton) {
-                switchRolesButton.addEventListener('click', (event) => {
-                    const nextRole = switchRolesButton.dataset.nextRole || 'interviewee';
-                    const label = capitalize(nextRole);
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;',
+                })[character]);
+            }
 
-                    if (!confirm(`Switch roles for the next round? This will make you the ${label || 'Interviewee'}.`)) {
-                        event.preventDefault();
-                    }
-                });
+            function updateRosterConnection(isConnected, message = '') {
+                if (rosterConnectionLabelEl) {
+                    rosterConnectionLabelEl.textContent = isConnected ? 'Live roster is synced' : 'Reconnecting roster';
+                }
+
+                if (rosterConnectionDotEl) {
+                    rosterConnectionDotEl.className = isConnected
+                        ? 'h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_18px_rgba(16,185,129,0.55)]'
+                        : 'h-2.5 w-2.5 rounded-full bg-amber-500 shadow-[0_0_18px_rgba(245,158,11,0.55)]';
+                }
+
+                if (rosterUpdatedAtEl && isConnected) {
+                    rosterUpdatedAtEl.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                }
+
+                if (rosterErrorEl) {
+                    rosterErrorEl.textContent = message;
+                    rosterErrorEl.classList.toggle('hidden', !message);
+                }
             }
 
             const renderParticipant = (participant) => {
-                const initial = participant.name ? participant.name.charAt(0).toUpperCase() : '?';
+                const participantName = escapeHtml(participant.name || 'Participant');
+                const participantRole = escapeHtml(capitalize(participant.role));
+                const initial = participant.name ? escapeHtml(participant.name.charAt(0).toUpperCase()) : '?';
                 const isOnline = participant.status === 'active';
-                const statusColor = isOnline ? 'bg-green-500' : 'bg-gray-400';
-                const statusLabelClass = isOnline ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400';
+                const statusColor = isOnline ? 'bg-emerald-500' : 'bg-slate-400';
+                const statusLabelClass = isOnline ? 'text-emerald-700' : 'text-slate-500';
                 const statusText = isOnline ? 'Online' : 'Offline';
 
                 return `
-                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-semibold">
+                    <div class="flex items-center justify-between laurin-tile rounded-3xl p-4">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-pink-500 text-sm font-black text-white shadow-lg shadow-violet-500/20">
                                 ${initial}
                             </div>
                             <div>
-                                <p class="font-medium text-gray-900 dark:text-gray-100">
-                                    ${participant.name ?? 'Unknown User'}
-                                </p>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">
-                                    ${capitalize(participant.role)}
-                                </p>
+                                <p class="font-bold text-slate-950">${participantName}</p>
+                                <p class="text-sm font-semibold text-slate-500">${participantRole}</p>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2 h-2 ${statusColor} rounded-full"></span>
-                            <span class="text-sm ${statusLabelClass}">${statusText}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="h-2.5 w-2.5 rounded-full ${statusColor}"></span>
+                            <span class="text-sm font-bold ${statusLabelClass}">${statusText}</span>
                         </div>
                     </div>
                 `;
             };
 
             const applySnapshot = (snapshot) => {
-                if (!snapshot || typeof snapshot !== 'object') {
-                    return;
-                }
+                if (!snapshot || typeof snapshot !== 'object') return;
 
                 const participants = snapshot.participants ?? [];
                 const activeParticipants = participants.filter((participant) => participant.status === 'active');
@@ -89,24 +105,16 @@
                         participantListEl.innerHTML = participants.map(renderParticipant).join('');
                         participantListEl.classList.remove('hidden');
                         participantListEl.classList.add('space-y-3');
-
-                        if (participantEmptyStateEl) {
-                            participantEmptyStateEl.classList.add('hidden');
-                        }
+                        participantEmptyStateEl?.classList.add('hidden');
                     } else {
                         participantListEl.innerHTML = '';
                         participantListEl.classList.add('hidden');
                         participantListEl.classList.remove('space-y-3');
-
-                        if (participantEmptyStateEl) {
-                            participantEmptyStateEl.classList.remove('hidden');
-                        }
+                        participantEmptyStateEl?.classList.remove('hidden');
                     }
                 }
 
-                if (roomStatusBadgeEl && snapshot.status) {
-                    roomStatusBadgeEl.textContent = capitalize(snapshot.status);
-                }
+                if (roomStatusBadgeEl && snapshot.status) roomStatusBadgeEl.textContent = capitalize(snapshot.status);
 
                 if (roundBadgeEl) {
                     if (snapshot.status === 'active') {
@@ -118,30 +126,21 @@
                 }
 
                 if (roundSummaryEl) {
-                    if (snapshot.status === 'active') {
-                        roundSummaryEl.textContent = `Round ${snapshot.current_round} of ${snapshot.total_rounds}`;
-                    } else {
-                        roundSummaryEl.textContent = '';
-                    }
+                    roundSummaryEl.textContent = snapshot.status === 'active'
+                        ? `Round ${snapshot.current_round} of ${snapshot.total_rounds}`
+                        : '';
                 }
 
                 const currentUser = participants.find((item) => item.user_id === userId);
-
+                const switchRolesButton = document.getElementById('switchRolesButton');
                 let currentUserRole = null;
+
                 if (currentUser) {
                     currentUserRole = currentUser.role;
-
-                    if (userRoleLabelEl) {
-                        userRoleLabelEl.textContent = capitalize(currentUser.role);
-                    }
-
-                    if (waitingRoleLabelEl) {
-                        waitingRoleLabelEl.textContent = capitalize(currentUser.role);
-                    }
-
+                    if (userRoleLabelEl) userRoleLabelEl.textContent = capitalize(currentUser.role);
+                    if (waitingRoleLabelEl) waitingRoleLabelEl.textContent = capitalize(currentUser.role);
                     if (switchRolesButton) {
-                        const nextRole = currentUser.role === 'interviewer' ? 'interviewee' : 'interviewer';
-                        switchRolesButton.dataset.nextRole = nextRole;
+                        switchRolesButton.dataset.nextRole = currentUser.role === 'interviewer' ? 'interviewee' : 'interviewer';
                     }
                 } else if (switchRolesButton) {
                     switchRolesButton.dataset.nextRole = 'interviewee';
@@ -159,22 +158,13 @@
 
                     let notice = '';
                     if (snapshot.status === 'active') {
-                        if (!snapshot.allow_role_switching) {
-                            notice = 'Role switching is disabled for this room.';
-                        } else if (snapshot.current_round >= snapshot.total_rounds) {
-                            notice = 'All scheduled rounds are complete.';
-                        } else if (!isInterviewer) {
-                            notice = 'Only the interviewer can switch roles after each round.';
-                        }
+                        if (!snapshot.allow_role_switching) notice = 'Role switching is disabled for this room.';
+                        else if (snapshot.current_round >= snapshot.total_rounds) notice = 'All scheduled rounds are complete.';
+                        else if (!isInterviewer) notice = 'Only the interviewer can switch roles after each round.';
                     }
 
                     switchRolesNotice.textContent = notice;
-
-                    if (notice) {
-                        switchRolesNotice.classList.remove('hidden');
-                    } else {
-                        switchRolesNotice.classList.add('hidden');
-                    }
+                    switchRolesNotice.classList.toggle('hidden', !notice);
                 }
 
                 if (startInterviewForm && waitingForParticipantsNotice) {
@@ -183,53 +173,38 @@
                     waitingForParticipantsNotice.classList.toggle('hidden', hasEnoughParticipants);
                 }
 
-                // Toggle between waiting and active sections
                 if (waitingSection && activeInterviewSection) {
-                    if (snapshot.status === 'active') {
-                        waitingSection.classList.add('hidden');
-                        activeInterviewSection.classList.remove('hidden');
-                    } else {
-                        waitingSection.classList.remove('hidden');
-                        activeInterviewSection.classList.add('hidden');
-                    }
+                    waitingSection.classList.toggle('hidden', snapshot.status === 'active');
+                    activeInterviewSection.classList.toggle('hidden', snapshot.status !== 'active');
                 }
-            };
-
-            const handleSnapshotEvent = (eventPayload) => {
-                applySnapshot(eventPayload);
             };
 
             const fetchSnapshot = async () => {
-                if (!snapshotUrl) {
-                    return;
-                }
+                if (!snapshotUrl) return;
 
                 try {
-                    const response = await fetch(snapshotUrl, {
-                        headers: {
-                            'Accept': 'application/json',
-                        },
-                    });
-
+                    const response = await fetch(snapshotUrl, { headers: { 'Accept': 'application/json' } });
                     if (!response.ok) {
+                        updateRosterConnection(false, 'Roster updates are temporarily unavailable. We will keep trying.');
                         return;
                     }
-
-                    const data = await response.json();
-                    applySnapshot(data);
+                    applySnapshot(await response.json());
+                    updateRosterConnection(true);
                 } catch (error) {
-                    console.error('Error fetching room snapshot:', error);
+                    updateRosterConnection(false, 'Roster updates are temporarily unavailable. We will keep trying.');
                 }
             };
 
             if (isParticipant && window.Echo) {
-                window.Echo.private('public-room.{{ $room->id }}')
-                    .listen('.participants-updated', handleSnapshotEvent);
+                window.Echo.private('public-room.{{ $room->id }}').listen('.participants-updated', applySnapshot);
             }
 
             if (isParticipant) {
                 fetchSnapshot();
-                setInterval(fetchSnapshot, 3000);
+                snapshotInterval = setInterval(fetchSnapshot, 3000);
+                window.addEventListener('beforeunload', () => {
+                    if (snapshotInterval) clearInterval(snapshotInterval);
+                }, { once: true });
             }
         });
     </script>
@@ -237,245 +212,233 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Room: ') . $room->name }}
-        </h2>
+        <div class="flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="laurin-kicker">Public room</p>
+                <h1 class="mt-3 font-display text-3xl font-bold text-slate-950 sm:text-4xl">{{ $room->name }}</h1>
+                <p class="mt-2 max-w-2xl text-slate-600">
+                    Created by {{ $room->creator ? $room->creator->name : 'Host unavailable' }} - {{ $room->created_at ? $room->created_at->diffForHumans() : 'Just now' }}
+                </p>
+            </div>
+            <a href="{{ route('public-rooms.index') }}" class="laurin-ghost">Back to rooms</a>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <!-- Room Info -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg mb-6">
-                <div class="p-6">
-                    <div class="flex justify-between items-start mb-4">
+    <div class="laurin-page">
+        <section class="laurin-live-stage p-6 sm:p-8">
+            <div class="laurin-live-surface">
+                <div class="grid gap-6 lg:grid-cols-[1fr_0.36fr] lg:items-stretch">
+                    <div class="flex min-h-[22rem] flex-col justify-between">
                         <div>
-                            <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="laurin-chip laurin-chip--glass text-cyan-100">
+                                    {{ $room->interviewField ? $room->interviewField->name : 'Field archived' }}
+                                </span>
+                                <span id="roomStatusBadge" class="laurin-chip laurin-chip--glass">
+                                    {{ ucfirst($room->status) }}
+                                </span>
+                                <span id="participantCount" class="laurin-chip laurin-chip--glass text-emerald-100">
+                                    Participants: {{ $activeParticipantsCount }}/{{ $room->max_participants }}
+                                </span>
+                                <span id="roundBadge" class="rounded-full border border-pink-300/30 bg-pink-300/15 px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-pink-100 {{ $room->status === 'active' ? '' : 'hidden' }}">
+                                    Round {{ $room->current_round }}/{{ $room->total_rounds }}
+                                </span>
+                            </div>
+
+                            <h2 class="mt-8 max-w-3xl font-display text-4xl font-bold leading-tight text-white sm:text-5xl">
                                 {{ $room->name }}
-                            </h3>
-                            <p class="text-sm text-gray-600 dark:text-gray-400">
-                                Created by {{ $room->creator ? $room->creator->name : 'Unknown User' }} • {{ $room->created_at ? $room->created_at->diffForHumans() : 'Recently' }}
+                            </h2>
+
+                            @if($room->description)
+                                <p class="mt-5 max-w-3xl text-lg font-semibold leading-8 text-slate-300">{{ $room->description }}</p>
+                            @else
+                                <p class="mt-5 max-w-3xl text-lg font-semibold leading-8 text-slate-300">No description was added for this room yet.</p>
+                            @endif
+                        </div>
+
+                        <div class="mt-8 grid gap-3 sm:grid-cols-3">
+                            <div class="laurin-glass-tile p-4">
+                                <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-300">Round</p>
+                                <p class="mt-2 font-display text-3xl font-bold text-white">{{ $room->current_round }}/{{ $room->total_rounds }}</p>
+                            </div>
+                            <div class="laurin-glass-tile p-4">
+                                <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-300">Capacity</p>
+                                <p class="mt-2 font-display text-3xl font-bold text-white">{{ $activeParticipantsCount }}/{{ $room->max_participants }}</p>
+                            </div>
+                            <div class="laurin-glass-tile p-4">
+                                <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-300">Roles</p>
+                                <p class="mt-2 font-display text-3xl font-bold text-white">{{ $room->allow_role_switching ? 'Flex' : 'Fixed' }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <aside class="laurin-glass-tile flex flex-col justify-between p-5">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[0.24em] text-violet-200">Room code</p>
+                            <p class="mt-4 break-all font-display text-5xl font-bold tracking-widest">{{ $room->room_code }}</p>
+                            <p class="mt-4 text-sm font-semibold leading-6 text-slate-300">
+                                Share this code with participants. Live roster updates refresh automatically.
                             </p>
                         </div>
-                        <div class="text-right">
-                            <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                                {{ $room->room_code }}
+                        <div class="laurin-glass-tile mt-8 p-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <p class="font-bold text-white">Session status</p>
+                                <span class="h-2.5 w-2.5 rounded-full bg-emerald-300 shadow-[0_0_24px_rgba(110,231,183,0.85)]"></span>
                             </div>
-                            <p class="text-sm text-gray-600 dark:text-gray-400">Room Code</p>
+                            <p class="mt-2 font-display text-3xl font-bold">{{ ucfirst($room->status) }}</p>
                         </div>
-                    </div>
-
-                    @if($room->description)
-                        <p class="text-gray-700 dark:text-gray-300 mb-4">
-                            {{ $room->description }}
-                        </p>
-                    @endif
-
-                    <div class="flex items-center space-x-4 text-sm">
-                        <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
-                            {{ $room->interviewField ? $room->interviewField->name : 'Unknown Field' }}
-                        </span>
-                        <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded-full" id="roomStatusBadge">
-                            {{ ucfirst($room->status) }}
-                        </span>
-                        <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full" id="participantCount">
-                            Participants: {{ $activeParticipantsCount }}/{{ $room->max_participants }}
-                        </span>
-                        <span class="px-2 py-1 bg-purple-100 text-purple-800 rounded-full {{ $room->status === 'active' ? '' : 'hidden' }}" id="roundBadge">
-                            Round {{ $room->current_round }}/{{ $room->total_rounds }}
-                        </span>
-                    </div>
+                    </aside>
                 </div>
             </div>
+        </section>
 
-            <!-- Participants -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg mb-6">
-                <div class="p-6">
-                    <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                        Participants
-                    </h4>
-                    
-                    <div id="participantList" class="{{ $room->participants->count() > 0 ? 'space-y-3' : 'hidden' }}">
-                        @foreach($room->participants as $participant)
-                            <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-semibold">
-                                        {{ substr($participant->user->name, 0, 1) }}
-                                    </div>
-                                    <div>
-                                        <p class="font-medium text-gray-900 dark:text-gray-100">
-                                            {{ $participant->user->name }}
-                                        </p>
-                                        <p class="text-sm text-gray-600 dark:text-gray-400">
-                                            {{ ucfirst($participant->role) }}
-                                        </p>
-                                    </div>
+        <section class="mt-6 grid gap-6 lg:grid-cols-[0.62fr_0.38fr]">
+            <div class="laurin-card rounded-[2rem] p-6">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                    <div>
+                        <p class="laurin-kicker">Participants</p>
+                        <h2 class="mt-3 font-display text-3xl font-bold text-slate-950">Room roster</h2>
+                    </div>
+                    @if($isParticipant)
+                        <div class="laurin-tile rounded-3xl px-4 py-3 text-sm font-bold text-slate-600" role="status" aria-live="polite">
+                            <div class="flex items-center gap-2">
+                                <span id="rosterConnectionDot" class="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_18px_rgba(16,185,129,0.55)]"></span>
+                                <span id="rosterConnectionLabel">Live roster is synced</span>
+                            </div>
+                            <p id="rosterUpdatedAt" class="mt-1 text-xs font-black uppercase tracking-[0.16em] text-slate-400">Updating now</p>
+                        </div>
+                    @endif
+                </div>
+
+                <p id="rosterError" class="laurin-callout laurin-callout--info mt-4 hidden text-sm font-bold" role="alert"></p>
+
+                <div id="participantList" class="mt-6 {{ $room->participants->count() > 0 ? 'space-y-3' : 'hidden' }}">
+                    @foreach($room->participants as $participant)
+                        <div class="flex items-center justify-between laurin-tile rounded-3xl p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-pink-500 text-sm font-black text-white shadow-lg shadow-violet-500/20">
+                                    {{ substr($participant->user->name, 0, 1) }}
                                 </div>
-                                <div class="flex items-center space-x-2">
-                                    @if($participant->status === 'active')
-                                        <span class="w-2 h-2 bg-green-500 rounded-full"></span>
-                                        <span class="text-sm text-green-600 dark:text-green-400">Online</span>
-                                    @else
-                                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
-                                        <span class="text-sm text-gray-500 dark:text-gray-400">Offline</span>
-                                    @endif
+                                <div>
+                                    <p class="font-bold text-slate-950">{{ $participant->user->name }}</p>
+                                    <p class="text-sm font-semibold text-slate-500">{{ ucfirst($participant->role) }}</p>
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
-                    <p id="participantEmptyState" class="text-gray-500 dark:text-gray-400 text-center py-4 {{ $room->participants->count() > 0 ? 'hidden' : '' }}">
-                        No participants yet
-                    </p>
+                            <div class="flex items-center gap-2">
+                                @if($participant->status === 'active')
+                                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                                    <span class="text-sm font-bold text-emerald-700">Online</span>
+                                @else
+                                    <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+                                    <span class="text-sm font-bold text-slate-500">Offline</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                <div id="participantEmptyState" class="laurin-empty mt-6 rounded-[1.75rem] p-8 {{ $room->participants->count() > 0 ? 'hidden' : '' }}">
+                    <h3 class="font-display text-2xl font-bold text-slate-950">No participants yet</h3>
+                    <p class="mt-2 text-slate-600">Share the room code to invite people into this practice room.</p>
                 </div>
             </div>
 
-            <!-- Actions -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6">
+            <div class="laurin-card rounded-[2rem] p-6">
+                <p class="laurin-kicker">Actions</p>
+                <div class="mt-6">
                     @if($isParticipant)
                         @if($room->status === 'waiting')
-                            @if($room->created_by === auth()->id())
-                                <!-- Room Creator Actions -->
-                                <div id="waitingSection" class="text-center">
-                                    <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                        You are the <span id="waitingRoleLabel">{{ $userRole ? ucfirst($userRole) : 'Interviewer' }}</span>
-                                    </h4>
-                                    <p class="text-gray-600 dark:text-gray-400 mb-6">
-                                        Share the room code <strong>{{ $room->room_code }}</strong> with others to invite them to join.
-                                        You can start the interview when you have at least one participant.
-                                    </p>
-                                    
-                                    <form id="startInterviewForm" action="{{ route('public-rooms.start', $room) }}" method="POST" class="{{ $activeParticipantsCount >= 2 ? 'inline' : 'hidden' }}">
-                                        @csrf
-                                        <button type="submit" 
-                                                class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition">
-                                            Start Interview
-                                        </button>
-                                    </form>
-                                    <div id="waitingForParticipantsNotice" class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 {{ $activeParticipantsCount >= 2 ? 'hidden' : '' }}">
-                                        <p class="text-yellow-800 dark:text-yellow-200">
-                                            Waiting for more participants to join...
-                                        </p>
-                                    </div>
+                            <div id="waitingSection" class="space-y-5">
+                                <div class="laurin-tile rounded-3xl p-5">
+                                    <p class="text-sm font-black uppercase text-slate-500">Your role</p>
+                                    <p class="mt-2 font-display text-3xl font-bold text-slate-950" id="waitingRoleLabel">{{ $userRole ? ucfirst($userRole) : ($room->created_by === auth()->id() ? 'Interviewer' : 'Interviewee') }}</p>
                                 </div>
-                            @else
-                                <!-- Participant Actions -->
-                                <div id="waitingSection" class="text-center">
-                                    <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                        You are the <span id="waitingRoleLabel">{{ $userRole ? ucfirst($userRole) : 'Interviewee' }}</span>
-                                    </h4>
-                                    <p class="text-gray-600 dark:text-gray-400 mb-6">
-                                        Waiting for the interviewer to start the session...
-                                    </p>
-                                    <div class="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
-                                        <p class="text-blue-800 dark:text-blue-200">
-                                            The interviewer will start the interview when ready.
-                                        </p>
-                                    </div>
-                                </div>
-                            @endif
-                        @elseif($room->status === 'active')
-                            <!-- Interview Active -->
-                            <div id="activeInterviewSection" class="text-center {{ $room->status === 'active' ? '' : 'hidden' }}">
-                                <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                    Interview is Active!
-                                </h4>
-                                
-                                <!-- Current Round Info -->
-                                <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4 mb-4">
-                                    <div class="text-sm text-blue-800 dark:text-blue-200 mb-2" id="roundSummary">
-                                        Round {{ $room->current_round }} of {{ $room->total_rounds }}
-                                    </div>
-                                    <div class="text-lg font-semibold text-blue-900 dark:text-blue-100">
-                                        You are the <span id="userRoleLabel">{{ $userRole ? ucfirst($userRole) : 'Participant' }}</span>
-                                    </div>
-                                </div>
-                                
-                                <div class="space-y-3">
-                                    <a id="joinVideoCallLink" href="{{ route('public-rooms.video-call', $room) }}" 
-                                       class="block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition">
-                                        Join Video Call
-                                    </a>
-                                    
-                                    <form id="switchRolesForm" action="{{ route('public-rooms.switch-roles', $room) }}" method="POST" class="{{ ($room->allow_role_switching && $room->current_round < $room->total_rounds && $userRole === 'interviewer') ? 'inline' : 'hidden' }}">
-                                        @csrf
-                                        <button id="switchRolesButton" type="submit" 
-                                                class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition"
-                                                data-next-role="{{ $userRole === 'interviewer' ? 'interviewee' : 'interviewer' }}">
-                                            Switch Roles for Next Round
-                                        </button>
-                                    </form>
 
-                                    @php
-                                        $switchNotice = '';
-                                        if ($room->status === 'active') {
-                                            if (! $room->allow_role_switching) {
-                                                $switchNotice = 'Role switching is disabled for this room.';
-                                            } elseif ($room->current_round >= $room->total_rounds) {
-                                                $switchNotice = 'All scheduled rounds are complete.';
-                                            } elseif ($userRole !== 'interviewer') {
-                                                $switchNotice = 'Only the interviewer can switch roles after each round.';
-                                            }
-                                        }
-                                    @endphp
-
-                                    <p id="switchRolesNotice" class="text-sm text-gray-600 dark:text-gray-300 {{ $switchNotice ? '' : 'hidden' }}">
-                                        {{ $switchNotice }}
-                                    </p>
-                                </div>
-                            </div>
-                        @else
-                            <!-- Interview Completed -->
-                            <div class="text-center">
-                                <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                    Interview Completed
-                                </h4>
-                                <p class="text-gray-600 dark:text-gray-400">
-                                    This interview session has ended.
-                                </p>
+                                @if($room->created_by === auth()->id())
+                                    <p class="text-sm font-semibold leading-6 text-slate-600">Start the interview once another participant joins.</p>
+                                    <form id="startInterviewForm" action="{{ route('public-rooms.start', $room) }}" method="POST" class="{{ $activeParticipantsCount >= 2 ? '' : 'hidden' }}">
+                                        @csrf
+                                        <button type="submit" class="laurin-action w-full">Start interview</button>
+                                    </form>
+                                    <div id="waitingForParticipantsNotice" class="laurin-callout laurin-callout--info p-4 {{ $activeParticipantsCount >= 2 ? 'hidden' : '' }}">
+                                        <p class="text-sm font-bold text-amber-800">Waiting for more participants to join.</p>
+                                    </div>
+                                @else
+                                    <div class="laurin-empty rounded-3xl p-5">
+                                        <p class="text-sm font-bold text-slate-700">Waiting for the interviewer to start the session.</p>
+                                    </div>
+                                @endif
                             </div>
                         @endif
-                        
-                        <!-- Leave Room -->
-                        <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                            <form action="{{ route('public-rooms.leave', $room) }}" method="POST" class="inline">
+
+                        <div id="activeInterviewSection" class="space-y-5 {{ $room->status === 'active' ? '' : 'hidden' }}">
+                            <div class="laurin-metric laurin-metric--blue">
+                                <p class="text-sm font-black uppercase text-blue-700" id="roundSummary">Round {{ $room->current_round }} of {{ $room->total_rounds }}</p>
+                                <p class="mt-2 font-display text-3xl font-bold text-blue-950">You are the <span id="userRoleLabel">{{ $userRole ? ucfirst($userRole) : 'Participant' }}</span></p>
+                            </div>
+                            <a id="joinVideoCallLink" href="{{ route('public-rooms.video-call', $room) }}" class="laurin-action w-full">Join video call</a>
+                            <form id="switchRolesForm" action="{{ route('public-rooms.switch-roles', $room) }}" method="POST" x-data="{ confirming: false }" class="space-y-3 {{ ($room->allow_role_switching && $room->current_round < $room->total_rounds && $userRole === 'interviewer') ? '' : 'hidden' }}">
                                 @csrf
-                                <button type="submit" 
-                                        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition"
-                                        onclick="return confirm('Are you sure you want to leave this room?')">
-                                    Leave Room
-                                </button>
+                                <button id="switchRolesButton" type="button" x-show="! confirming" @click="confirming = true" class="laurin-ghost w-full" data-next-role="{{ $userRole === 'interviewer' ? 'interviewee' : 'interviewer' }}">Switch roles next round</button>
+                                <div x-show="confirming" class="laurin-confirm laurin-confirm--accent">
+                                    <p class="text-sm font-bold text-violet-900">Switch roles for the next round?</p>
+                                    <div class="mt-3 flex gap-2">
+                                        <button type="submit" class="laurin-action flex-1 text-sm">Confirm</button>
+                                        <button type="button" @click="confirming = false" class="laurin-soft flex-1 text-sm">Cancel</button>
+                                    </div>
+                                </div>
                             </form>
+                            @php
+                                $switchNotice = '';
+                                if ($room->status === 'active') {
+                                    if (! $room->allow_role_switching) {
+                                        $switchNotice = 'Role switching is disabled for this room.';
+                                    } elseif ($room->current_round >= $room->total_rounds) {
+                                        $switchNotice = 'All scheduled rounds are complete.';
+                                    } elseif ($userRole !== 'interviewer') {
+                                        $switchNotice = 'Only the interviewer can switch roles after each round.';
+                                    }
+                                }
+                            @endphp
+                            <p id="switchRolesNotice" class="text-sm font-semibold text-slate-500 {{ $switchNotice ? '' : 'hidden' }}">{{ $switchNotice }}</p>
                         </div>
+
+                        @if($room->status !== 'waiting' && $room->status !== 'active')
+                            <div class="laurin-tile rounded-3xl p-5 text-center">
+                                <h3 class="font-display text-2xl font-bold text-slate-950">Interview completed</h3>
+                                <p class="mt-2 text-sm font-semibold text-slate-500">This interview session has ended.</p>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('public-rooms.leave', $room) }}" method="POST" x-data="{ confirming: false }" class="mt-6 space-y-3 border-t border-slate-200 pt-6">
+                            @csrf
+                            <button type="button" x-show="! confirming" @click="confirming = true" class="laurin-danger w-full">Leave room</button>
+                            <div x-show="confirming" class="laurin-confirm laurin-confirm--danger">
+                                <p class="text-sm font-bold text-red-800">Leave this room now?</p>
+                                <div class="mt-3 flex gap-2">
+                                    <button type="submit" class="laurin-danger flex-1 text-sm">Confirm leave</button>
+                                    <button type="button" @click="confirming = false" class="laurin-soft flex-1 text-sm">Cancel</button>
+                                </div>
+                            </div>
+                        </form>
                     @else
-                        <!-- Not a Participant -->
                         <div class="text-center">
-                            <h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                Join this Interview Room
-                            </h4>
-                            <p class="text-gray-600 dark:text-gray-400 mb-6">
-                                This room is looking for participants to practice interviews.
-                            </p>
-                            
+                            <h3 class="font-display text-3xl font-bold text-slate-950">Join this room</h3>
+                            <p class="mt-2 text-sm font-semibold leading-6 text-slate-500">This room is looking for participants to practice interviews.</p>
                             @if($room->isFull())
-                                <div class="bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg p-4">
-                                    <p class="text-red-800 dark:text-red-200">
-                                        This room is full and not accepting new participants.
-                                    </p>
+                                <div class="laurin-confirm laurin-confirm--danger mt-6">
+                                    <p class="text-sm font-bold text-red-700">This room is full and not accepting new participants.</p>
                                 </div>
                             @else
-                                <form action="{{ route('public-rooms.join') }}" method="POST" class="inline">
+                                <form action="{{ route('public-rooms.join') }}" method="POST" class="mt-6">
                                     @csrf
                                     <input type="hidden" name="room_code" value="{{ $room->room_code }}">
-                                    <button type="submit" 
-                                            class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition">
-                                        Join Room
-                                    </button>
+                                    <button type="submit" class="laurin-action w-full">Join room</button>
                                 </form>
                             @endif
                         </div>
                     @endif
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 </x-app-layout>
